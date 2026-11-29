@@ -31,16 +31,18 @@ function estimate(stats: ArmStat[]) {
   return { videosLeft, toMake, days: toMake > 0 ? days + 2 : videosLeft > 0 ? 2 : 0, armsOpen: open.length, armsAll: stats.length };
 }
 
+const MAX_DOTS = 6;   // more dots than this would not fit the card: the rest is shown as a number
 const Dots = ({ s }: { s: ArmStat }) => {
   const posted = Math.max(0, s.posts - s.judged), planned = s.pending;
-  return <span style={{ display: 'inline-flex', gap: 4 }} title={`${s.judged} judged · ${posted} posted, too fresh to judge · ${planned} made or planned, not posted`}>
-    {Array.from({ length: Math.max(s.target, s.posts + s.pending) }, (_, i) => {
+  return <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center', minWidth: 0 }} title={`${s.judged} judged · ${posted} posted, too fresh to judge · ${planned} made or planned, not posted`}>
+    {Array.from({ length: Math.min(MAX_DOTS, Math.max(s.target, s.posts + s.pending)) }, (_, i) => {
       const st = i < s.judged ? 'j' : i < s.judged + posted ? 'p' : i < s.committed ? 'q' : 'e';
       const c = VCOL.keep;
-      return <span key={i} style={{ width: 11, height: 11, borderRadius: 99, boxSizing: 'border-box',
+      return <span key={i} style={{ width: 11, height: 11, borderRadius: 99, boxSizing: 'border-box', flex: '0 0 auto',
         background: st === 'j' ? c : st === 'p' ? 'color-mix(in srgb,' + c + ' 45%, transparent)' : 'transparent',
         border: st === 'e' ? '1.5px solid rgba(var(--wrgb),.25)' : st === 'q' ? `1.5px dashed ${c}` : `1.5px solid ${c}` }} />;
     })}
+    {s.posts + s.pending > MAX_DOTS && <span className="small dim" style={{ marginLeft: 2 }}>{s.posts + s.pending} posts</span>}
   </span>;
 };
 
@@ -63,9 +65,9 @@ export default function TestOverview({ snap, now }: { snap: Snapshot; now: Date 
     </div>
     <p className="small dim" style={{ marginTop: 0 }}>Only videos made by the automation (#35 and up) count. Rough estimate: plain = 3 posts per concept, each variant = 2 posts, {SLOTS} videos a day with the planner's test share, plus about 2 days so the last posts can be judged. Filled dot = judged, soft dot = posted but too fresh, dashed = made or planned, empty = still missing.</p>
     <div className="grid g-auto">
-      {byCid.map(([cid, arms]) => <div key={cid} className="glass card" style={{ padding: 12 }}>
+      {byCid.map(([cid, arms]) => <div key={cid} className="glass card" style={{ padding: 12, minWidth: 0, overflow: 'hidden' }}>
         <div style={{ fontWeight: 800, color: kColor(parseInt(cid.slice(1), 10)) }}>{cid} <span style={{ fontWeight: 600 }}>{CID_NAME[cid] ?? ''}</span></div>
-        {arms.map((s) => <div key={s.key} className="row between" style={{ gap: 8, padding: '5px 0', borderTop: '1px solid rgba(var(--wrgb),.07)', alignItems: 'center' }} title={s.why}>
+        {arms.map((s) => <div key={s.key} className="row between" style={{ gap: 8, flexWrap: 'wrap', padding: '5px 0', borderTop: '1px solid rgba(var(--wrgb),.07)', alignItems: 'center' }} title={s.why}>
           <span className="small" style={{ minWidth: 62 }}>{ARM_NAME(s)}</span>
           <Dots s={s} />
           <span className="small dim" style={{ minWidth: 40, textAlign: 'right' }}>{s.medianViews != null ? fmtNum(Math.round(s.medianViews)) : '–'}</span>
