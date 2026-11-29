@@ -457,7 +457,7 @@ function scanInbox() {
   for (const c of INBOX_CATS) {
     const dir = path.join(root, c.id, c.sub); let j = { items: [] };
     try { j = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')); } catch { /* not indexed yet */ }
-    const items = (j.items || []).map((it) => ({ ...it, path: c.kind === 'song' ? path.join(dir, it.file) : (it.images && it.images[0] ? path.join(dir, it.theme, it.images[0]) : null), name: it.file || it.theme }));
+    const items = (j.items || []).slice().sort((a, b) => (a.order ?? 1e6) - (b.order ?? 1e6)).map((it) => ({ ...it, path: c.kind === 'song' ? path.join(dir, it.file) : (it.images && it.images[0] ? path.join(dir, it.theme, it.images[0]) : null), name: it.file || it.theme }));
     const left = items.filter((it) => it.status === 'new' && !it.problem).length;
     cats.push({ ...c, dir, items, left, used: items.filter((it) => it.status === 'used').length, low: left < INBOX_LOW, problems: items.filter((it) => it.problem).length });
   }
@@ -483,6 +483,16 @@ ipcMain.handle('inboxSetPassages', (_e, cid, file, passages) => {
   if (clean.length) { it.passages = clean; it.passagesSource = 'manual'; } else { delete it.passages; delete it.passagesSource; }
   try { fs.writeFileSync(ip, JSON.stringify(j, null, 2)); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   sendAll('inboxChanged'); return { ok: true, passages: clean };
+});
+ipcMain.handle('inboxSetOrder', (_e, cid, names) => {
+  const c = INBOX_CATS.find((x) => x.id === cid); if (!c) return { ok: false, error: 'unknown category' };
+  const ip = path.join(inboxRoot(), c.id, c.sub, 'index.json'); let j;
+  try { j = JSON.parse(fs.readFileSync(ip, 'utf8')); } catch { return { ok: false, error: 'index.json not found, press Check now first' }; }
+  const list = Array.isArray(names) ? names.map(String) : [];
+  (j.items || []).forEach((it) => { const i = list.indexOf(it.file || it.theme); if (i >= 0) it.order = i; });
+  j.items = (j.items || []).slice().sort((a, b) => (a.order ?? 1e6) - (b.order ?? 1e6));
+  try { fs.writeFileSync(ip, JSON.stringify(j, null, 2)); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  sendAll('inboxChanged'); return { ok: true };
 });
 ipcMain.handle('inboxNewPack', (_e, name) => {
   const t = cleanName(name); if (!t) return { ok: false, error: 'Give the theme a name' };

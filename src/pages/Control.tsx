@@ -6,6 +6,7 @@ import { bb, isDesktop } from '../bridge';
 import type { GenStatus } from '../bridge';
 import { Header, Thumb } from './parts';
 import { Icon, Spark } from '../ui';
+import { Player, type Marker } from '../player';
 import { buildPlan, fmtNum, hm, kColor, vn, ymd } from '../logic';
 import type { Snapshot, AppState, Video } from '../types';
 import { AUTO_GEN, CID_NAME, autoOf, cidOf, stockOf, type AutoState, type ConceptStat, type PostScore } from '../autopilot';
@@ -155,11 +156,15 @@ export default function Control() {
 const PLAN_AT = 22;
 function ReviewCard({ v, approved, onDecide, planned }: { v: Video; approved: boolean; onDecide: (n: number, d: 'ok' | 'no' | null) => void; planned?: { cid: string } }) {
   const [play, setPlay] = useState(false);
+  const [marks, setMarks] = useState<Marker[]>([]);
   const [sure, setSure] = useState(false);   // Reject needs a second click: cards move up when a neighbour is approved, so a fast second click must never reject by accident (Mo 2026-11-25)
   const cid = cidOf(v);
   return <div className={`cr-card ${approved ? 'ok' : ''}`}>
-    <div className="cr-vid" onClick={() => setPlay(true)}>
-      {play && v.videoFile ? <video src={bb.fileUrl(v.videoFile)} controls autoPlay playsInline /> : <><Thumb v={v} w={108} h={192} /><span className="cr-play"><Icon name="play" size={20} /></span></>}
+    <div className={`cr-vid ${play && v.videoFile ? 'on' : ''}`} onClick={() => { if (!play) setPlay(true); }}>
+      {play && v.videoFile ? <>
+        <Player src={bb.fileUrl(v.videoFile)} active markers={marks} onMarkers={setMarks} startVolume={0.5} />
+        <button className="btn sm icon cr-close" onClick={(e) => { e.stopPropagation(); setPlay(false); }} aria-label="Close player" title="Close player"><Icon name="x" size={12} /></button>
+      </> : <><Thumb v={v} w={108} h={192} /><span className="cr-play"><Icon name="play" size={20} /></span></>}
     </div>
     <div className="cr-info">
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}><b>#{vn(v.num)}</b>{cid && <span className="chip" style={{ color: cidColor(cid) }}><span className="dot" style={{ background: cidColor(cid) }} />{cid} {CID_NAME[cid]}</span>}{v.variant && <span className="chip">{VARIANT_LABEL[v.variant]}</span>}{approved && <span className="chip" style={{ color: 'var(--green)' }}>approved</span>}{planned && planned.cid === cid && <span className="chip">planned today</span>}</div>

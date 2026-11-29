@@ -63,6 +63,7 @@ export interface BB {
   inboxRefresh?(): Promise<InboxScan>;
   inboxAdd?(cid: string): Promise<{ ok: boolean; added?: number; error?: string }>;
   inboxSetPassages?(cid: string, file: string, passages: [number, number][]): Promise<{ ok: boolean; passages?: [number, number][]; error?: string }>;
+  inboxSetOrder?(cid: string, names: string[]): Promise<{ ok: boolean; error?: string }>;
   inboxNewPack?(name: string): Promise<{ ok: boolean; dir?: string; error?: string }>;
   onInboxChanged?(cb: () => void): () => void;
   onLibrariesStatus?(cb: (s: LibStatus) => void): () => void;

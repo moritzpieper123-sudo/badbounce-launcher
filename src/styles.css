@@ -944,7 +944,10 @@ main.content > .grid > *:nth-child(4) { animation-delay: .22s; } main.content > 
 .cr-card { display: flex; gap: 14px; padding: 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
 .cr-card.ok { border-color: rgba(127,217,168,.45); }
 .cr-vid { position: relative; width: 108px; height: 192px; flex: none; border-radius: 12px; overflow: hidden; cursor: pointer; background: #000; }
-.cr-vid video { width: 100%; height: 100%; object-fit: cover; }
+.cr-vid:not(.on) video { width: 100%; height: 100%; object-fit: cover; }
+.cr-vid.on { width: min(100%, 360px); height: auto; flex: none; overflow: visible; background: none; cursor: default; }
+.cr-vid.on .vp video { height: min(46vh, 420px); }
+.cr-close { position: absolute; top: 8px; right: 8px; z-index: 3; }
 .cr-vid .thumb { width: 100% !important; height: 100% !important; }
 .cr-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; background: rgba(0,0,0,.25); }
 .cr-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; }
@@ -1270,3 +1273,14 @@ svg.ax-clock { display: block; width: clamp(480px, min(52vw, 68vh), 900px); heig
 .songed-range { -webkit-appearance: none; appearance: none; height: 8px; border-radius: 6px; outline: none; cursor: pointer; background: linear-gradient(90deg, var(--yellow) var(--p, 0%), rgba(255,255,255,.14) var(--p, 0%)); }
 .songed-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--yellow); box-shadow: 0 2px 8px rgba(0,0,0,.4); }
 .songed-range:hover::-webkit-slider-thumb { transform: scale(1.15); }
+
+/* Temp library: drag to order */
+.libs-snd.drag { cursor: grab; border-radius: 12px; transition: background .15s, box-shadow .15s, opacity .15s; }
+.libs-snd.drag:hover { background: var(--chip); }
+.libs-snd.dragging { opacity: .45; cursor: grabbing; }
+.libs-snd.over { box-shadow: 0 -2px 0 0 var(--yellow); background: var(--chip); }
+.tl-grip { width: 14px; flex: none; text-align: center; color: var(--dim); letter-spacing: -2px; font-weight: 800; user-select: none; }
+.tl-grip.off { visibility: hidden; }
+.tl-rank { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: var(--chip); color: var(--muted); }
+.tl-rank:first-of-type { }
+.tl-rank.off { visibility: hidden; }

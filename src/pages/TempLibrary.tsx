@@ -206,6 +206,8 @@ export function TempLibrary() {
   const [theme, setTheme] = useState('');
   const [playing, setPlaying] = useState<string | null>(null);
   const [edit, setEdit] = useState<string | null>(null);
+  const [dragKey, setDragKey] = useState<string | null>(null);   // 'K3:Cats' while an item is dragged
+  const [overKey, setOverKey] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const load = () => (bb.inbox ? bb.inbox() : Promise.resolve(null)).then(setScan).catch(() => setScan(null));
   useEffect(() => { load(); const off = bb.onInboxChanged?.(load); return () => { off?.(); audio.current?.pause(); }; }, []);
@@ -215,6 +217,16 @@ export function TempLibrary() {
     if (playing === it.path) { setPlaying(null); return; }
     const a = new Audio(bb.fileUrl(it.path)); audio.current = a; setPlaying(it.path);
     a.onended = () => setPlaying((p) => (p === it.path ? null : p)); a.play().catch(() => { toast('Could not play this file'); setPlaying(null); });
+  };
+  // drag an unused item onto another to change the order the automation takes them (top = next)
+  const reorder = async (cid: string, from: string, to: string) => {
+    const cat = scan?.cats.find((x) => x.id === cid); if (!cat || from === to || !bb.inboxSetOrder) return;
+    const names = cat.items.map((i) => i.name); const a = names.indexOf(from), b = names.indexOf(to); if (a < 0 || b < 0) return;
+    names.splice(b, 0, names.splice(a, 1)[0]);
+    const byName = new Map(cat.items.map((i) => [i.name, i]));
+    setScan({ ...scan!, cats: scan!.cats.map((x) => (x.id === cid ? { ...x, items: names.map((n) => byName.get(n)!) } : x)) });
+    const r = await bb.inboxSetOrder(cid, names);
+    if (!r.ok) { toast(r.error || 'Could not save the order'); load(); }
   };
   const total = scan?.cats.reduce((n, c) => n + c.left, 0) ?? 0;
   return <>
@@ -238,7 +250,17 @@ export function TempLibrary() {
       </div>
       <p className="small dim" style={{ margin: '8px 0' }}>{c.kind === 'song' ? 'mp3 / wav / m4a. The best section is found automatically. Each song is used once.' : 'One folder per video theme: images 01.png to 08.png (smallest to king) and one merge sound named merge.mp3. Each pack is used once.'}</p>
       {!c.items.length && <div className="small dim">Empty. {c.kind === 'song' ? 'Add songs' : 'Create a pack'} to keep the automation running.</div>}
-      {c.items.map((it) => <div key={it.name} className="libs-snd" title={it.problem || ''}>
+      {c.items.some((it) => it.status === 'new' && !it.problem) && <p className="small dim" style={{ margin: '0 0 6px' }}>Drag the grip to set the order. The automation takes them from the top, number 1 first.</p>}
+      {c.items.map((it, idx) => {
+        const free = it.status === 'new' && !it.problem; const key = `${c.id}:${it.name}`;
+        const rank = free ? c.items.slice(0, idx + 1).filter((x) => x.status === 'new' && !x.problem).length : 0;
+        return <div key={it.name} className={`libs-snd ${free ? 'drag' : ''} ${overKey === key && dragKey !== key ? 'over' : ''} ${dragKey === key ? 'dragging' : ''}`} title={it.problem || ''}
+          draggable={free} onDragStart={(e) => { if (!free) return; setDragKey(key); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', key); }}
+          onDragOver={(e) => { if (dragKey && dragKey.startsWith(c.id + ':') && free) { e.preventDefault(); setOverKey(key); } }}
+          onDrop={(e) => { e.preventDefault(); if (dragKey && dragKey.startsWith(c.id + ':')) reorder(c.id, dragKey.slice(c.id.length + 1), it.name); setDragKey(null); setOverKey(null); }}
+          onDragEnd={() => { setDragKey(null); setOverKey(null); }}>
+        {free ? <span className="tl-grip" title="Drag to reorder" aria-hidden="true">⋮⋮</span> : <span className="tl-grip off" />}
+        {free ? <span className="tl-rank num" title={rank === 1 ? 'Used next' : `Used ${rank}.`}>{rank}</span> : <span className="tl-rank off" />}
         {c.kind === 'song' ? <button className="btn sm icon" onClick={() => play(it)} aria-label={`Play ${it.name}`}><Icon name={playing === it.path ? 'pause' : 'play'} size={14} /></button>
           : it.path ? <img src={bb.fileUrl(it.path)} alt="" style={{ width: 34, height: 34, borderRadius: 8, objectFit: 'cover' }} /> : <span style={{ width: 34 }} />}
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -247,7 +269,7 @@ export function TempLibrary() {
         </div>
         {c.id === 'K4' && it.status === 'new' && !it.problem && <button className="btn sm" onClick={() => setEdit(edit === it.name ? null : it.name)}><Icon name="music" size={14} /> {it.passages?.length ? `${it.passages.length} passage${it.passages.length === 1 ? '' : 's'}` : 'Mark passages'}</button>}
         <span className={`chip ${it.status === 'used' ? '' : it.problem ? 'warn' : 'on'}`}>{it.status === 'used' ? 'used' : it.problem ? 'fix' : 'new'}</span>
-      </div>)}
+      </div>; })}
       {c.id === 'K4' && c.items.filter((it) => it.name === edit).map((it) => <SongEditor key={it.name} cid={c.id} it={it} onClose={() => setEdit(null)} />)}
     </div>)}
   </>;
