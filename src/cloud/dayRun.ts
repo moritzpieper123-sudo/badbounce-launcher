@@ -11,6 +11,7 @@ export const CHECK_HOUR = 22;      // at 22:00 the launcher warns about videos t
 type Ctx = { snap: Snapshot; now: Date; patch: (f: (a: AutoState) => AutoState) => Promise<void>; note: (t: string, k?: 'info' | 'plan' | 'render' | 'warn') => unknown; alert: (a: { id: string; kind: 'gen'; title: string; sub: string }) => unknown; clear: (id: string) => void };
 const checked = new Set<string>();
 let planning = false;
+const skipped = new Map<string, number>();   // day -> reserve it was skipped with: skipped again only while the reserve is unchanged (fix 2026-11-29: marking uploads later must allow a new plan)
 const done = new Set<string>();   // days planned (or without a free slot) in this run: the state patch may lag one tick behind   // the tick runs every few seconds: never plan twice while the first plan is still being written
 
 export async function dayTick(c: Ctx) {
@@ -23,7 +24,7 @@ export async function dayTick(c: Ctx) {
   { const haveN = new Set(snap.videos.map((v) => v.num)); for (const pl of Object.values(au.plans ?? {})) reserve += pl.items.filter((i) => !haveN.has(i.num)).length; }
   for (let d = today; d.getTime() <= lastDay.getTime(); d = addDays(d, 1)) {
     const date = ymd(d);
-    if (au.plans?.[date] || au.dayPlan?.date === date || done.has(date)) { reserve = Math.max(0, reserve - openSlots(snap, now, d).length); continue; }
+    if (au.plans?.[date] || au.dayPlan?.date === date || done.has(date) || skipped.get(date) === reserve) { reserve = Math.max(0, reserve - openSlots(snap, now, d).length); continue; }
     if (planning) return;
     planning = true;
     try {
@@ -34,7 +35,7 @@ export async function dayTick(c: Ctx) {
       const have = new Set(snap.videos.map((v) => v.num));
       for (const pl of Object.values(plans)) for (const i of pl.items) if (!have.has(i.num)) bump(i.cid, i.variant);   // planned, not rendered yet
       const r = planDay(snap, now, d, pendingBy, null, reserve);
-      if (!r.items.length) { reserve = Math.max(0, reserve - openSlots(snap, now, d).length); done.add(date); continue; }
+      if (!r.items.length) { const was = reserve; reserve = Math.max(0, reserve - openSlots(snap, now, d).length); skipped.set(date, was); continue; }
       let n = Math.max(0, ...snap.videos.map((v) => Math.floor(v.num)), ...Object.values(plans).flatMap((pl) => pl.items.map((i) => i.num)));   // failed numbers are reused: only delivered or planned videos count
       const items = r.items.map((i) => ({ ...i, num: ++n }));
       const plan = { date, at: now.toISOString(), items, got: [] as number[] };
