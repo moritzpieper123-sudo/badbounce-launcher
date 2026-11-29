@@ -1,5 +1,0 @@
-{
-  "permissions": {
-    "allow": ["Bash(curl:*supabase.co*)", "Bash(*supabase.co*)"]
-  }
-}

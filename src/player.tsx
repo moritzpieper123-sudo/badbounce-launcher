@@ -7,17 +7,19 @@ export interface Marker { id: string; t: number; note?: string }
 const fmt = (s: number) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; };
 const COLORS = ['#FFC63A', '#AAC3F0', '#7FD9A8', '#FF8F7A', '#C9A7F5', '#5FD3E0'];
 
-export function Player({ src, active, markers, onMarkers }: { src: string; active: boolean; markers: Marker[]; onMarkers: (m: Marker[]) => void }) {
+export function Player({ src, active, markers, onMarkers, autoPlay = true, startVolume = 1 }: { src: string; active: boolean; markers: Marker[]; onMarkers: (m: Marker[]) => void; autoPlay?: boolean; startVolume?: number }) {
   const v = useRef<HTMLVideoElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const [t, setT] = useState(0); const [dur, setDur] = useState(0);
-  const [playing, setPlaying] = useState(false); const [muted, setMuted] = useState(false); const [vol, setVol] = useState(1); const [rate, setRate] = useState(1);
+  const [playing, setPlaying] = useState(false); const [muted, setMuted] = useState(false); const [vol, setVol] = useState(startVolume); const [rate, setRate] = useState(1);
   const [editing, setEditing] = useState<string | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [drag, setDrag] = useState(false);
   const sorted = [...markers].sort((a, b) => a.t - b.t);
   // pause when folded away, play when opened
-  useEffect(() => { const el = v.current; if (!el) return; if (active) el.play().catch(() => {}); else el.pause(); }, [active]);
+  useEffect(() => { const el = v.current; if (!el) return; if (!active) el.pause(); else if (autoPlay) el.play().catch(() => {}); }, [active]);
+  // start volume (e.g. half) is applied once the video element exists
+  useEffect(() => { if (v.current) v.current.volume = startVolume; }, []);
   useEffect(() => { const el = v.current; if (!el) return; let raf = 0; const loop = () => { setT(el.currentTime); raf = requestAnimationFrame(loop); }; if (playing) raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf); }, [playing]);
   // Watchdog: on some Windows GPUs the picture stops updating while the clock runs on.
   // If no new frame was shown for 0.6 s of play time, nudge the decoder by seeking in place.

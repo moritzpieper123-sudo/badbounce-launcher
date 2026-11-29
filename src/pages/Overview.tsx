@@ -24,7 +24,7 @@ export default function Overview() {
     {!isDesktop && <div className="glass card"><div className="empty">The final videos live in the vault on the PC. Open the Overview in the Windows launcher to watch them.</div></div>}
     {isDesktop && <div className="ov-detail glass card">
       <div className="ov-player">
-        {cur.f ? <Player key={cur.c.id} src={bb.fileUrl(cur.f.video)} active markers={markers[cur.c.id] ?? []} onMarkers={(m) => setMarkers((s) => ({ ...s, [cur.c.id]: m }))} />
+        {cur.f ? <Player key={cur.c.id} src={bb.fileUrl(cur.f.video)} active autoPlay={false} startVolume={0.5} markers={markers[cur.c.id] ?? []} onMarkers={(m) => setMarkers((s) => ({ ...s, [cur.c.id]: m }))} />
           : <div className="ov-missing">{finals ? 'Final video not found in the vault' : 'Loading…'}</div>}
       </div>
       <div className="ov-info">
