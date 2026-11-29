@@ -13,6 +13,7 @@ import { AUTO_GEN, CID_NAME, autoOf, cidOf, stockOf, type AutoState, type Concep
 import { decide } from '../autoDecide';
 import { VARIANTS, VARIANT_LABEL, variantOn } from '../variants';
 import { armLabel, armStats } from '../dayPlan';
+import TestOverview from './TestOverview';
 
 const ST_COL: Record<string, string> = { hot: '#FF7A59', rising: '#FFC63A', new: '#AAC3F0', ok: '#7FD9A8', weak: '#B8A2FF', flop: '#FF8F7A', winner: '#FFC63A', failing: '#FF8F7A' };
 const ST_TXT: Record<string, string> = { hot: 'HOT', rising: 'RISING', new: 'NEW', ok: 'OK', weak: 'WEAK', flop: 'FLOP', winner: 'WINNER', failing: 'FAILING' };
@@ -102,9 +103,7 @@ export default function Control() {
 
     <section className="glass card">
       <h2>Test board <span className="small dim" style={{ fontWeight: 400 }}>· every concept plain 3 posts, every variant 2 posts, then keep or drop</span></h2>
-      <table className="tbl"><thead><tr><th>Arm</th><th>Posts</th><th>Median views</th><th>Score</th><th>Verdict</th></tr></thead><tbody>
-        {arms.map((a) => <tr key={a.key}><td style={{ color: cidColor(a.cid) }}>{armLabel(a.key)}</td><td>{a.judged}/{a.target}{a.pending ? ` +${a.pending}` : ''}</td><td>{a.medianViews != null ? fmtNum(Math.round(a.medianViews)) : '–'}</td><td>{a.meanScore != null ? Math.round(a.meanScore) : '–'}</td><td title={a.why}><span className="cr-badge" style={{ ['--bc' as string]: VCOL[a.verdict] }}>{a.verdict.toUpperCase()}</span>{a.hot && ' 🔥'}</td></tr>)}
-      </tbody></table>
+      <TestOverview snap={snap} now={now} />
     </section>
 
     <section className="glass card">
