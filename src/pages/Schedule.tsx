@@ -3,8 +3,8 @@ import { doUploadPack, markUploaded } from '../actions';
 import { bb } from '../bridge';
 import { Icon, Tick } from '../ui';
 import { useApp } from '../ctx';
-import { addDays, dayDiff, buildPlan, dayNumber, parseYmd, phaseLabel, ymd, kColor, KONZEPTE, postsForDay, ROTATION, vn } from '../logic';
-import { Header, BufferMeter } from './parts';
+import { addDays, dayDiff, buildPlan, dayNumber, parseYmd, phaseLabel, ymd, kColor, KONZEPTE, postsForDay, bufferInfo, vn } from '../logic';
+import { Header, Thumb } from './parts';
 
 export default function Schedule() {
   const { snap, update, toast } = useApp();
@@ -15,16 +15,19 @@ export default function Schedule() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const start = offset > 0 ? parseYmd(ymd(now)) : monday;
   const plan = buildPlan(snap, start, dayDiff(addDays(monday, 6), start) + 1);
-  const color = { uploaded: '#7FD9A8', ready: '#AAC3F0', next: '#FFC63A', missing: '#FF8F7A', overdue: '#FF8F7A', missed: 'var(--dim)' } as const;
+  const color = { uploaded: 'var(--st-ok)', ready: 'var(--st-info)', next: 'var(--st-warn)', missing: 'var(--st-bad)', overdue: 'var(--st-bad)', missed: 'var(--dim)' } as const;
   const label = { uploaded: 'Uploaded', ready: 'Ready', next: 'Next', missing: 'No video', overdue: 'Overdue', missed: 'Missed' } as const;
   const dn = dayNumber(now, snap.state.settings.day1);
+  const b = bufferInfo(snap);
   return <>
-    <Header title="Upload schedule" sub={`Fast route · Day 1 = ${snap.state.settings.day1} · today: ${phaseLabel(dn, new Date(snap.now))}`} right={<>
-      <button className="btn" onClick={() => setOffset(offset - 1)} aria-label="Previous week">‹</button>
-      <button className="btn" onClick={() => setOffset(0)}>This week</button>
-      <button className="btn" onClick={() => setOffset(offset + 1)} aria-label="Next week">›</button>
+    <Header title="Schedule" right={<>
+      <span className={`v2-pill ${b.days < 1 ? 'bad' : b.days < 2 ? 'warn' : 'ok'}`} title="Videos in stock"><Icon name="film" size={12} />{b.readyCount} ready · {b.days} day{b.days === 1 ? '' : 's'}</span>
+      <div className="v2-seg">
+        <button onClick={() => setOffset(offset - 1)} aria-label="Previous week">‹</button>
+        <button className={offset === 0 ? 'on' : ''} onClick={() => setOffset(0)}>This week</button>
+        <button onClick={() => setOffset(offset + 1)} aria-label="Next week">›</button>
+      </div>
     </>} />
-    <div className="glass card"><BufferMeter /><span className="small dim hide-phone">Videos are placed in Konzept rotation ({ROTATION.map((k) => `K${k}`).join(', ')}), never the same Konzept twice in a row. Once the CSV shows which Konzepte do best, those get the slots first.</span></div>
 
     {/* phone: week strip + one day at a time */}
     {(() => {
@@ -58,18 +61,24 @@ export default function Schedule() {
       </div>;
     })()}
 
-    <section className="hide-phone sched-week">
+    <section className="hide-phone v2-sched">
       {days.map((d) => {
         const ds = ymd(d), slots = plan.filter((s) => s.date === ds), n = dayNumber(d, snap.state.settings.day1), isT = ds === ymd(now), past = ds < ymd(now);
-        return <div key={ds} className={`glass card sched-day ${isT ? 'today' : ''} ${past ? 'past' : ''}`}>
-          <div className="sched-day-h"><div className="wd">{isT ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'long' })}</div><div className="dt num">{d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div><div className="small dim">{n >= 1 ? `Day ${n} · ${postsForDay(n, d)} post${postsForDay(n, d) === 1 ? '' : 's'}` : 'Before start'}</div></div>
-          <div className="sched-day-b">
-          {n >= 1 && n <= 2 && <div className="small muted">Warm-up: profile, 20–30 min For You, no posts.</div>}
-          {slots.map((s) => <div key={s.time} style={{ borderRadius: 12, padding: '8px 10px', background: 'rgba(var(--wrgb),.06)', borderLeft: `3px solid ${color[s.state]}` }}>
-            <div className="between"><span className="num" style={{ fontWeight: 700 }}>{s.time}</span><span className="small" style={{ color: color[s.state] }}>{label[s.state]}</span></div>
-            {s.video ? <div className="row small" style={{ gap: 6, marginTop: 4 }}><span className="dot" style={{ background: kColor(s.video.konzept) }} />#{vn(s.video.num)} · K{s.video.konzept ?? '?'} {KONZEPTE[s.video.konzept ?? 0]?.name ?? ''}</div> : <div className="small dim" style={{ marginTop: 4 }}>no video yet</div>}
-          </div>)}
-          {n > 2 && !slots.length && <div className="small dim">No uploads</div>}
+        const posts = n >= 1 ? postsForDay(n, d) : 0, done = slots.filter((s) => s.uploaded).length;
+        return <div key={ds} className={`glass v2-day-col ${isT ? 'today' : ''} ${past ? 'past' : ''}`}>
+          <div className="v2-day-h">
+            <div><div className="wd">{isT ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'short' })}</div><div className="dt num">{d.getDate()}</div></div>
+            <div className="meta">{n >= 1 ? <span className="v2-pill">{n >= 1 && n <= 2 ? 'warm-up' : `${done}/${posts}`}</span> : <span className="v2-pill">–</span>}<small>{d.toLocaleDateString('en-GB', { month: 'short' })}{n >= 1 ? ` · D${n}` : ''}</small></div>
+          </div>
+          <div className="v2-day-b">
+            {n >= 1 && n <= 2 && <div className="v2-slot-empty warm"><Icon name="sparkle" size={16} />Warm-up<small>profile + 20 min For You</small></div>}
+            {slots.map((s) => <div key={s.time} className={`v2-sl ${s.state}`} style={{ ['--c' as string]: color[s.state] }} title={label[s.state]}>
+              <div className="v2-sl-h"><b className="num">{s.time}</b><span className="v2-sl-st"><Icon name={s.state === 'uploaded' ? 'check' : s.state === 'missing' || s.state === 'overdue' ? 'bell' : s.state === 'missed' ? 'x' : 'clock'} size={11} sw={2.8} /></span></div>
+              {s.video ? <div className="v2-sl-v"><Thumb v={s.video} w={30} h={53} /><div><b className="num">#{vn(s.video.num)}</b><span><i className="dot" style={{ background: kColor(s.video.konzept) }} />K{s.video.konzept ?? '?'}</span></div></div>
+                : <div className="v2-sl-none"><Icon name="plus" size={14} />{label[s.state]}</div>}
+            </div>)}
+            {n > 2 && !slots.length && <div className="v2-slot-empty"><Icon name="calendar" size={16} />No posts</div>}
+            {n < 1 && <div className="v2-slot-empty"><Icon name="calendar" size={16} />Before start</div>}
           </div>
         </div>;
       })}

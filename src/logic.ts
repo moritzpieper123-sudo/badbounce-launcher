@@ -583,3 +583,14 @@ export function rewardsEstimate(snap: Snapshot) {
   const rpm: [number, number] = [qualified[0] ? (revenue[0] / qualified[0]) * 1000 : 0, qualified[1] ? (revenue[1] / qualified[1]) * 1000 : 0];
   return { views30: k.views30, len, fyp, qual, elig, qualified, rpm, revenue, per1kViews: [(revenue[0] / k.views30) * 1000, (revenue[1] / k.views30) * 1000] as [number, number], countries };
 }
+
+/* Automation (Mo 2026-11-30): videos from #35 on come from the autopilot's day plan. */
+export const AUTOMATION_FIRST_VIDEO = 35;
+export const isAutomationVideo = (num: number) => num >= AUTOMATION_FIRST_VIDEO;
+/** Day (YYYY-MM-DD) of the first automation post, from the uploads; else the first planned day; else null. */
+export function automationStart(snap: Snapshot): string | null {
+  const ups = Object.entries(snap.state.uploads).filter(([n]) => isAutomationVideo(+n)).map(([, u]) => ymd(new Date(u.slot ?? u.at))).sort();
+  if (ups.length) return ups[0];
+  const plans = Object.values(snap.state.auto?.plans ?? {}).map((p) => p.date).sort();
+  return plans[0] ?? null;
+}

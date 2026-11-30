@@ -1,13 +1,36 @@
 import gsap from 'gsap';
 import React, { useRef, useEffect, useState } from 'react';
 import { useApp } from '../ctx';
-import { addDays, cleanDays, consistency, etaText, fmtNum, konzeptTable, kpis, MILESTONES, slotTable, weeklyReview, ymd, KONZEPTE, kColor, type CsvResult } from '../logic';
+import { addDays, automationStart, cleanDays, consistency, etaText, fmtNum, isAutomationVideo, konzeptTable, kpis, matchPosts, MILESTONES, rewardsEstimate, slotTable, ymd, KONZEPTE, parseYmd, type CsvResult } from '../logic';
 import { Header } from './parts';
 import { Icon, Rings, Count } from '../ui';
 import { bb, isDesktop } from '../bridge';
 import { importCsvTexts } from '../csvImport';
 import { TikTokLogo } from '../logos';
-import AnalyticsExtra from './AnalyticsExtra';
+import { Line } from './AnalyticsCharts';
+
+const eur = (x: number) => (x >= 100 ? `€${Math.round(x / 10) * 10}` : `€${x.toFixed(x < 10 ? 2 : 0)}`);
+const fd = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const median = (a: number[]) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+/* Analysis: facts read from the data, one line each (value first, a few words after). */
+interface Insight { icon: string; tone: 'ok' | 'warn' | 'bad' | 'info'; head: string; text: string }
+function insights(snap: ReturnType<typeof useApp>['snap'], now: Date): Insight[] {
+  const out: Insight[] = [], k = kpis(snap), kt = konzeptTable(snap), sl = slotTable(snap), m = matchPosts(snap).filter((x) => (x.post.views || 0) > 0);
+  const days = cleanDays(snap.state.stats.days);
+  const all = m.map((x) => x.post.views || 0), avg = all.length ? all.reduce((s, v) => s + v, 0) / all.length : 0;
+  if (k.viewsPrev7 >= 100) { const ch = ((k.views7 - k.viewsPrev7) / k.viewsPrev7) * 100; out.push({ icon: ch >= 0 ? 'trend' : 'bell', tone: ch >= 0 ? 'ok' : 'bad', head: `${ch >= 0 ? '+' : ''}${ch.toFixed(0)}%`, text: 'views vs previous week' }); }
+  if (kt.length > 1 && avg > 0) { const b = kt[0]; out.push({ icon: 'star', tone: 'ok', head: `K${b.k} ${KONZEPTE[b.k]?.name ?? ''}`, text: `${(b.avgViews / avg).toFixed(1)}x the average video` }); const w = kt[kt.length - 1]; if (w.k !== b.k && w.posts >= 2) out.push({ icon: 'target', tone: 'warn', head: `K${w.k} ${KONZEPTE[w.k]?.name ?? ''}`, text: `weakest, ${(w.avgViews / avg).toFixed(1)}x average` }); }
+  const bs = [...sl].filter((s) => s.posts >= 2).sort((a, b) => b.avg - a.avg)[0];
+  if (bs) out.push({ icon: 'clock', tone: 'info', head: bs.slot, text: `best slot, ${fmtNum(Math.round(bs.avg))} avg views` });
+  const auto = m.filter((x) => x.num != null && isAutomationVideo(x.num)), man = m.filter((x) => x.num != null && !isAutomationVideo(x.num));
+  if (auto.length >= 3 && man.length >= 3) { const a = median(auto.map((x) => x.post.views!)), b = median(man.map((x) => x.post.views!)); out.push({ icon: 'bolt', tone: a >= b ? 'ok' : 'warn', head: `${a >= b ? '+' : ''}${b ? Math.round(((a - b) / b) * 100) : 0}%`, text: `automation median ${fmtNum(Math.round(a))} vs manual ${fmtNum(Math.round(b))}` }); }
+  const recent = days.filter((d) => d.views != null && d.date >= ymd(addDays(now, -29)));
+  if (recent.length >= 7) { const med = median(recent.map((d) => d.views!)), top = recent.reduce((b, d) => ((d.views || 0) > (b.views || 0) ? d : b), recent[0]); if (med > 0 && (top.views || 0) > med * 3) out.push({ icon: 'sparkle', tone: 'ok', head: fmtNum(top.views || 0), text: `spike on ${fd(parseYmd(top.date))}, ${((top.views || 0) / med).toFixed(1)}x a normal day` }); }
+  if (k.followersPer1k != null) out.push({ icon: 'users', tone: k.followersPer1k >= 2 ? 'ok' : k.followersPer1k >= 1 ? 'info' : 'warn', head: k.followersPer1k.toFixed(1), text: 'new followers per 1K views' });
+  if (k.fullWatch != null) out.push({ icon: 'film', tone: k.fullWatch >= 25 ? 'ok' : 'warn', head: `${k.fullWatch.toFixed(0)}%`, text: `watch to the end${k.avgWatch != null ? `, avg ${k.avgWatch.toFixed(0)} s` : ''}` });
+  return out.slice(0, 7);
+}
 
 export default function Analytics() {
   const { snap, update, toast } = useApp();
@@ -15,97 +38,117 @@ export default function Analytics() {
   const [over, setOver] = useState(false);
   const [last, setLast] = useState<CsvResult[] | null>(null);
   const now = new Date(snap.now);
-  const k = kpis(snap), kt = konzeptTable(snap), sl = slotTable(snap), cons = consistency(snap, 35), rev = weeklyReview(snap);
+  const k = kpis(snap), cons0 = consistency(snap, 56), rw = rewardsEstimate(snap);
+  const firstOn = cons0.days.findIndex((d) => d.planned >= 0), cons = { ...cons0, days: firstOn > 0 ? cons0.days.slice(firstOn) : cons0.days };
+  const cAll = cons.days.filter((d) => d.planned > 0 && d.done >= d.planned).length, cMiss = cons.days.filter((d) => d.planned > 0 && d.done === 0 && d.date < ymd(new Date(snap.now))).length, cPlan = cons.days.filter((d) => d.planned > 0 && d.date <= ymd(new Date(snap.now))).length;
   const days = cleanDays(snap.state.stats.days);
-  const series = Array.from({ length: range }, (_, i) => { const d = addDays(now, i - range + 1); return { d, v: days.find((x) => x.date === ymd(d))?.views ?? 0 }; });
-  const maxV = Math.max(1, ...series.map((s) => s.v));
-  const maxSlot = Math.max(1, ...sl.map((s) => s.avg));
-
+  const auto0 = automationStart(snap);
+  const pace = k.pace, f = k.followers ?? 0;
+  const ni = MILESTONES.findIndex((m) => f < m), next = ni < 0 ? null : MILESTONES[ni];
+  const fol = days.filter((d) => d.followers != null && d.date >= ymd(addDays(now, -range + 1))).map((d) => [parseYmd(d.date).getTime(), d.followers!] as [number, number]);
+  const nf = days.filter((d) => d.newFollowers != null && d.date >= ymd(addDays(now, -range + 1)));
+  const nfSum = nf.reduce((s, d) => s + d.newFollowers!, 0), nfMax = Math.max(1, ...nf.map((d) => d.newFollowers!));
+  const ins = insights(snap, now);
+  const pace30 = k.views7 * (30 / 7);
   const importFiles = async (files: FileList | File[]) => {
-    const list = await Promise.all(Array.from(files).map(async (f) => ({ name: f.name, text: /\.(csv|txt)$/i.test(f.name) ? await f.text() : '' })));
+    const list = await Promise.all(Array.from(files).map(async (x) => ({ name: x.name, text: /\.(csv|txt)$/i.test(x.name) ? await x.text() : '' })));
     const res = await importCsvTexts(list, update, toast);
     if (res.length) setLast(res);
   };
-
-  return <>
-    <Header title="Analytics" sub={snap.state.stats.importedAt ? `Last CSV import: ${new Date(snap.state.stats.importedAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'No data yet. Import your first TikTok Studio CSV below.'} right={<>
-      {[7, 30, 90].map((r) => <button key={r} className={`btn sm ${range === r ? 'white' : ''}`} onClick={() => setRange(r)}>{r}D</button>)}
+  const fileIn = useRef<HTMLInputElement>(null);
+  const imp = snap.state.stats.importedAt;
+  return <div onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (e.currentTarget === e.target) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); importFiles(e.dataTransfer.files); }} className={`v2-page ${over ? 'v2-dropping' : ''}`}>
+    <Header title="Analytics" sub={imp ? `Updated ${new Date(imp).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : 'No data yet'} right={<>
+      <div className="v2-seg">{[7, 30, 90].map((r) => <button key={r} className={range === r ? 'on' : ''} onClick={() => setRange(r)}>{r}D</button>)}</div>
+      {isDesktop && bb.csvFetch && <button className="btn accent v2-top-btn" onClick={() => { bb.csvFetch?.(); toast('Fetching the CSV in the background'); }}><Icon name="download" size={15} sw={2.4} /> Fetch</button>}
+      <button className="btn v2-top-btn" onClick={() => fileIn.current?.click()} title="Choose or drop CSV files"><Icon name="csv" size={15} /> Import</button>
+      <button className="btn v2-iconbtn" onClick={() => bb.openUrl('https://www.tiktok.com/tiktokstudio/analytics')} title="TikTok Studio" aria-label="TikTok Studio"><TikTokLogo size={16} /></button>
+      <input ref={fileIn} type="file" accept=".csv,text/csv" multiple style={{ display: 'none' }} onChange={(e) => e.target.files && importFiles(e.target.files)} />
     </>} />
+    {last && <div className="glass v2-card small muted">{last.map((r, i) => <div key={i}>File {i + 1}: {r.kind === 'unknown' ? 'not recognised' : `${r.kind}, ${r.rows} rows`}</div>)}</div>}
 
-    <section className="glass card" style={{ padding: 16 }}>
-      <label className={`drop drop-row ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); importFiles(e.dataTransfer.files); }}>
-        <span className="drop-ico"><Icon name="csv" size={20} color="var(--yellow)" /></span>
-        <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-          <b style={{ color: 'var(--text)' }}>Weekly CSV import</b>
-          <span className="small dim" style={{ display: 'block' }}>TikTok Studio → Analytics → Download data. Fetch it automatically, or drop the CSV files here / click to choose.</span>
-        </span>
-        {isDesktop && bb.csvFetch && <button type="button" className="btn sm accent" onClick={(e) => { e.preventDefault(); bb.csvFetch?.(); toast('Fetching the CSV in the background'); }}><Icon name="download" size={14} sw={2.4} /> Fetch automatically</button>}
-        <button type="button" className="btn sm" onClick={(e) => { e.preventDefault(); bb.openUrl('https://www.tiktok.com/tiktokstudio/analytics'); }}><TikTokLogo size={14} /> TikTok Studio</button>
-        <input type="file" accept=".csv,text/csv" multiple style={{ display: 'none' }} onChange={(e) => e.target.files && importFiles(e.target.files)} />
-      </label>
-      {last && <div className="small muted">{last.map((r, i) => <div key={i}>File {i + 1}: {r.kind === 'unknown' ? 'not recognised' : `${r.kind}, ${r.rows} rows`} · columns used: {r.found.join(', ') || 'none'}</div>)}</div>}
-    </section>
-
-    <section className="grid g-kpi">
-      <div className="glass card kpi"><span className="l">Creator Rewards</span>
-        <div className="row" style={{ gap: 14 }}>
-          <Rings size={76} rings={[{ frac: (k.followers ?? 0) / 10000, color: 'var(--glow)' }, { frac: k.views30 / 100000, color: '#FFC63A' }]} />
-          <div className="small" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span><b style={{ color: 'var(--glow)' }}>{fmtNum(k.followers ?? 0)}</b><span className="dim"> / 10K followers</span></span>
-            <span><b style={{ color: 'var(--yellow-text)' }}>{fmtNum(k.views30)}</b><span className="dim"> / 100K views</span></span>
+    <div className="v2-grid">
+      {/* Creator Rewards */}
+      <section className="glass card v2-card s4 m5 v2-center">
+        <div className="v2-h"><span className="v2-ico warn"><Icon name="star" size={15} /></span><h2>Creator Rewards</h2></div>
+        <div className="row" style={{ gap: 18 }}>
+          <Rings size={108} rings={[{ frac: f / 10000, color: 'var(--glow)' }, { frac: k.views30 / 100000, color: '#FFC63A' }]} />
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
+            <div><div className="v2-note">Followers</div><div className="v2-big" style={{ fontSize: 22 }}>{fmtNum(f)}<span className="dim" style={{ fontSize: 14, fontWeight: 500 }}> / 10K</span></div></div>
+            <div><div className="v2-note">Views · 30 days</div><div className="v2-big" style={{ fontSize: 22, color: 'var(--yellow-text)' }}>{fmtNum(k.views30)}<span className="dim" style={{ fontSize: 14, fontWeight: 500 }}> / 100K</span></div></div>
           </div>
         </div>
-        <span className="small dim">Views in 30 days · only videos over 1 min pay</span>
-      </div>
-      <div className="glass card kpi"><span className="l">Views · last 7 days</span><span className="v"><Count value={k.hasData ? k.views7 : null} format={fmtNum} /></span><span className="small" style={{ color: k.views7 >= k.viewsPrev7 ? 'var(--green)' : 'var(--red)' }}>{k.viewsPrev7 >= 100 ? `${k.views7 >= k.viewsPrev7 ? '+' : ''}${(((k.views7 - k.viewsPrev7) / k.viewsPrev7) * 100).toFixed(0)}% vs previous week` : <span className="dim">No previous week to compare yet</span>}</span></div>
-      <div className="glass card kpi" title="Every 1,000 views bring this many new followers. Higher = the videos make people follow."><span className="l">New followers per 1K views</span><span className="v">{k.followersPer1k != null ? k.followersPer1k.toFixed(1) : '–'}</span><span className="small dim" title="New followers ÷ views × 1000. Example: 2.0 = 2 new followers per 1,000 views.">{k.followersPer1k != null ? `Based on ${k.per1kBasis}` : 'Needs 3+ days (or videos) with follower numbers'}</span></div>
-      <div className="glass card kpi"><span className="l">Shares · saves per 1K views</span><span className="v">{k.sharesPer1k != null ? k.sharesPer1k.toFixed(1) : '–'}<span className="dim" style={{ fontWeight: 500 }}> · </span>{k.savesPer1k != null ? k.savesPer1k.toFixed(1) : '–'}</span><span className="small dim">Stronger reach signal than likes</span></div>
-      <div className="glass card kpi"><span className="l">Watched to the end</span><span className="v">{k.fullWatch != null ? `${k.fullWatch.toFixed(0)}%` : '–'}</span><span className="small dim">{k.avgWatch != null ? `Avg watch time ${k.avgWatch.toFixed(1)} s` : 'Needs the content CSV'}</span></div>
-    </section>
+        <span className="v2-note">Only videos over 1 minute pay.</span>
+      </section>
 
-    <section className="glass card">
-      <div className="between"><h2>Views per day</h2><span className="small dim">{range} days · peak {fmtNum(maxV > 1 ? maxV : 0)}</span></div>
-      {days.length ? <>
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: range > 30 ? 2 : 6, height: 160 }}>
-          {series.map((s, i) => <div key={i} title={`${s.d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}: ${fmtNum(s.v)} views`} className="bar-grow" style={{ animationDelay: `${Math.min(i, 40) * 15}ms`, flex: 1, height: Math.max(3, (s.v / maxV) * 150), borderRadius: range > 30 ? 3 : 8, boxShadow: i === series.length - 1 ? '0 0 20px var(--hl-glow)' : 'none', background: i === series.length - 1 ? 'var(--bar-hl)' : s.v === maxV ? 'rgba(170,195,240,.6)' : 'rgba(170,195,240,.28)' }} />)}
+      {/* New followers */}
+      <section className="glass card v2-card s8 m7">
+        <div className="v2-h"><span className="v2-ico info"><Icon name="users" size={15} /></span><h2>New followers</h2><span className="sp" />
+          <span className="v2-pill ok">{nf.length ? `+${nfSum} · ${range}d` : k.followers7 != null ? `+${k.followers7} · 7d` : '–'}</span>
+          {k.followersPer1k != null && <span className="v2-pill" title="New followers per 1,000 views">{k.followersPer1k.toFixed(1)} / 1K views</span>}</div>
+        {fol.length >= 2 ? <Line lines={[{ name: 'Followers', color: '#FFC63A', pts: fol }]} fx={(x) => new Date(x).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} xl={[fd(new Date(fol[0][0])), 'Today']} h={130} /> : <div className="v2-empty"><Icon name="trend" size={22} />Builds up day by day</div>}
+        {nf.length > 1 && <div className="v2-nfbars" title="New followers per day">{nf.map((d) => <i key={d.date} title={`${fd(parseYmd(d.date))}: +${d.newFollowers}`} style={{ height: `${Math.max(6, (d.newFollowers! / nfMax) * 100)}%` }} />)}</div>}
+      </section>
+
+      {/* Forecast */}
+      <section className="glass card v2-card s4 m6">
+        <div className="v2-h"><span className="v2-ico violet"><Icon name="trend" size={15} /></span><h2>Forecast</h2></div>
+        <div className="v2-rows">
+          <div className="v2-r"><span className="v2-ico info"><Icon name="users" size={13} /></span><div><b>{pace.perDay != null ? `${pace.perDay >= 0 ? '+' : ''}${pace.perDay.toFixed(1)} / day` : '–'}</b><small>follower pace, 7 days</small></div></div>
+          <div className="v2-r"><span className="v2-ico warn"><Icon name="flag" size={13} /></span><div><b>{next ? fmtNum(next) : 'All reached'}</b><small>{next ? etaText(next - f, pace.perDay, now) : 'next milestone'}</small></div></div>
+          <div className="v2-r"><span className="v2-ico ok"><Icon name="star" size={13} /></span><div><b>10K followers</b><small>{f >= 10000 ? 'reached' : etaText(10000 - f, pace.perDay, now)}</small></div></div>
+          <div className="v2-r"><span className="v2-ico warn"><Icon name="play" size={13} /></span><div><b>{fmtNum(Math.round(pace30))} / 30 d</b><small>{pace30 >= 100000 ? 'on track for 100K' : `needs ${fmtNum(Math.max(0, Math.round((100000 - k.views30) / 30)))} more per day`}</small></div></div>
         </div>
-        <div className="between small dim"><span>{series[0].d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span><span>Today</span></div>
-      </> : <div className="empty">The chart fills after the first CSV import.</div>}
-    </section>
+        {pace.spiky && <span className="v2-pill warn" style={{ alignSelf: 'flex-start' }}>one spike day, read as a rough guide</span>}
+      </section>
 
-    <AnalyticsExtra />
+      {/* Analysis */}
+      <section className="glass card v2-card s4 m6">
+        <div className="v2-h"><span className="v2-ico violet"><Icon name="sparkle" size={15} /></span><h2>Analysis</h2></div>
+        {ins.length ? <div className="v2-rows">{ins.map((i, n) => <div key={n} className="v2-r"><span className={`v2-ico ${i.tone}`}><Icon name={i.icon} size={13} /></span><div><b>{i.head}</b><small>{i.text}</small></div></div>)}</div>
+          : <div className="v2-empty"><Icon name="sparkle" size={22} />Insights appear after the first posts have data</div>}
+      </section>
 
-    <section className="grid g-2">
-      <div className="glass card">
-        <h2>Konzept comparison</h2>
-        {kt.length ? <table className="t"><thead><tr><th>Konzept</th><th>Posts</th><th>Avg views</th><th>Shares/1K</th><th>Full watch</th></tr></thead><tbody>
-          {kt.map((r) => <tr key={r.k}><td><span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: kColor(r.k) }} />K{r.k} {KONZEPTE[r.k]?.name}</span></td><td>{r.posts}</td><td>{fmtNum(Math.round(r.avgViews))}</td><td>{r.sharesPer1k.toFixed(1)}</td><td>{r.full != null ? `${r.full.toFixed(0)}%` : '–'}</td></tr>)}
-        </tbody></table> : <div className="empty">Matches CSV posts to videos by caption and scheduled post time.</div>}
-      </div>
-      <div className="glass card">
-        <div className="between"><h2>Best slot</h2><span className="small dim">avg views · posts</span></div>
-        {sl.length ? sl.map((s) => <div key={s.slot} className="row"><span className="num" style={{ width: 48 }}>{s.slot}</span><div className="progress" style={{ height: 12, borderRadius: 6 }}><div style={{ width: `${(s.avg / maxSlot) * 100}%`, background: s.avg === maxSlot ? 'var(--yellow)' : 'rgba(170,195,240,.5)', borderRadius: 6 }} /></div><span className="small num" style={{ width: 84, textAlign: 'right' }}>{fmtNum(Math.round(s.avg))} · {s.posts}</span></div>) : <div className="empty">Fills once posts are matched to slots.</div>}
-      </div>
-    </section>
+      {/* Income */}
+      <section className="glass card v2-card s4 m12">
+        <div className="v2-h"><span className="v2-ico ok"><Icon name="coin" size={15} /></span><h2>Income estimate</h2><span className="sp" /><span className="v2-pill" title="If you were in the program, last 30 days">30 days</span></div>
+        {rw ? <>
+          <div className="v2-big" style={{ color: 'var(--yellow-text)' }}>{eur(rw.revenue[0])} – {eur(rw.revenue[1])}</div>
+          <div className="v2-rows tight">
+            {([['Over 1 min', rw.len], ['For You', rw.fyp], ['Valid', rw.qual], ['Program countries', rw.elig]] as [string, [number, number]][]).map(([l, v]) => <div key={l} className="v2-fun"><span>{l}</span><div className="v2-bar"><i style={{ width: `${v[1] * 100}%`, ['--c' as string]: 'rgba(170,195,240,.35)' }} /><i className="lo" style={{ width: `${v[0] * 100}%`, ['--c' as string]: '#AAC3F0' }} /></div><b className="num">{Math.round(v[0] * 100)}–{Math.round(v[1] * 100)}%</b></div>)}
+          </div>
+          <div className="v2-btn-row"><span className="v2-pill">RPM {eur(rw.rpm[0])}–{eur(rw.rpm[1])}</span><span className="v2-pill">{fmtNum(Math.round(rw.qualified[0]))}–{fmtNum(Math.round(rw.qualified[1]))} paid views</span></div>
+        </> : <div className="v2-empty"><Icon name="coin" size={22} />Needs views and audience countries</div>}
+      </section>
 
-    <Milestones followers={k.followers} perDay={k.pace.perDay} now={now} />
+      <div className="s12"><Milestones followers={k.followers} perDay={k.pace.perDay} now={now} /></div>
 
-    <section className="grid g-2">
-      <div className="glass card">
-        <div className="between"><h2>Consistency</h2><span style={{ fontWeight: 700, color: 'var(--yellow-text)' }}>{cons.streak} day streak</span></div>
-        <div className="heat" role="img" aria-label="Days the plan was kept">
-          {cons.days.map((d) => { const bg = d.planned < 0 ? 'rgba(var(--wrgb),.04)' : d.planned === 0 ? 'rgba(170,195,240,.15)' : d.done >= d.planned ? '#7FD9A8' : d.done > 0 ? '#FFC63A' : d.date === ymd(now) ? 'rgba(var(--wrgb),.12)' : '#FF8F7A'; return <div key={d.date} title={`${d.date}: ${d.done}/${d.planned < 0 ? 0 : d.planned}`} style={{ background: bg }} />; })}
+      {/* Consistency with automation days */}
+      <section className="glass card v2-card s12">
+        <div className="v2-h"><span className="v2-ico ok"><Icon name="calendar" size={15} /></span><h2>Consistency</h2><span className="sp" />
+          <span className="v2-pill warn"><Icon name="bolt" size={12} />{cons.streak} day streak</span></div>
+        <div className="v2-cal-wrap">
+        <div className="v2-cal" role="img" aria-label="Days the plan was kept">
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <small key={d}>{d}</small>)}
+          {Array.from({ length: (parseYmd(cons.days[0].date).getDay() + 6) % 7 }, (_, i) => <span key={`p${i}`} />)}
+          {cons.days.map((d) => {
+            const isAuto = auto0 != null && d.date >= auto0, st = d.planned < 0 ? 'off' : d.planned === 0 ? 'warm' : d.done >= d.planned ? 'all' : d.done > 0 ? 'some' : d.date === ymd(now) ? 'today' : 'none';
+            return <div key={d.date} className={`v2-day-dot ${st} ${isAuto ? 'auto' : ''} ${d.date === auto0 ? 'start' : ''}`} title={`${d.date}: ${d.done}/${d.planned < 0 ? 0 : d.planned}${isAuto ? ' · automation' : ''}${d.date === auto0 ? ' · automation starts' : ''}`}><em>{parseYmd(d.date).getDate()}</em></div>;
+          })}
         </div>
-        <div className="row small dim" style={{ flexWrap: 'wrap', gap: 12 }}>
-          {[['#7FD9A8', 'all posted'], ['#FFC63A', 'some'], ['#FF8F7A', 'none'], ['rgba(170,195,240,.4)', 'warm-up']].map(([c, l]) => <span key={l} className="row" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: c }} />{l}</span>)}
+        <div className="v2-cal-side">
+          <div className="v2-mini"><b>{cAll}<span>/{cPlan}</span></b><small>days fully posted</small></div>
+          <div className="v2-mini"><b>{cMiss}</b><small>days missed</small></div>
+          <div className="v2-mini"><b>{auto0 ? cons.days.filter((d) => d.date >= auto0 && d.done > 0).length : 0}</b><small>automation days posted</small></div>
         </div>
-      </div>
-      <div className="glass card">
-        <div className="between"><h2>Weekly review</h2><button className="btn sm primary" onClick={async () => { await bb.copyText(rev.text); await bb.openUrl(snap.state.settings.projectUrl); toast('Review copied: paste it into Claude'); }}><Icon name="sparkle" size={14} /> Ask Claude</button></div>
-        <pre className="muted review">{rev.text}</pre>
-      </div>
-    </section>
-  </>;
+        </div>
+        <div className="v2-legend">
+          {[['#7FD9A8', 'all posted'], ['#FFC63A', 'some'], ['#FF8F7A', 'none'], ['rgba(170,195,240,.4)', 'warm-up']].map(([c, l]) => <span key={l}><i style={{ background: c }} />{l}</span>)}
+          <span className="auto-l"><i />automation days{auto0 ? ` · since ${fd(parseYmd(auto0))}` : ''}</span>
+        </div>
+      </section>
+    </div>
+  </div>;
 }
 
 function Milestones({ followers, perDay, now }: { followers: number | null; perDay: number | null; now: Date }) {

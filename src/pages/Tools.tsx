@@ -25,22 +25,26 @@ export default function Tools() {
   ];
   const folders = [['Vault', ''], ['Results', 'Results'], ['Konzepte', 'Konzepte'], ['Branding', 'Branding'], ['Analytics', 'Analytics'], ['Ideas', 'Ideas'], ['Backups', '.claude-workspace/launcher-data/backups']];
   return <>
-    <Header title="Tools" sub="Claude commands are copied and the project opens; you paste and send." />
-    <div className="glass card">
-      <h2>Quick links</h2>
-      <div className="logo-grid">
-        {links.map((l) => <button key={l.url} className="logo-tile" onClick={() => bb.openUrl(l.url)} aria-label={`${l.label} ${l.sub}`} style={{ ['--g' as string]: l.glow }}>
-          <span className="logo-disc">{l.logo}</span>
-          <span className="logo-name">{l.label}</span>
-          <span className="small dim">{l.sub}</span>
-        </button>)}
-      </div>
+    <Header title="Tools" />
+    <div className="v2-grid v2-tools">
+      <section className="glass card v2-card s12">
+        <div className="v2-h"><span className="v2-ico info"><Icon name="external" size={15} /></span><h2>Links</h2></div>
+        <div className="logo-grid v2-links">
+          {links.map((l) => <button key={l.url} className="logo-tile" onClick={() => bb.openUrl(l.url)} aria-label={`${l.label} ${l.sub}`} style={{ ['--g' as string]: l.glow }}>
+            <span className="logo-disc">{l.logo}</span>
+            <span className="logo-name">{l.label}</span>
+            <span className="small dim">{l.sub}</span>
+          </button>)}
+        </div>
+      </section>
+      <section className="glass card v2-card s7">
+        <div className="v2-h"><ClaudeLogo size={22} /><h2>Claude commands</h2><span className="sp" /><span className="v2-pill" title="Copies the command and opens the project">copy + open</span></div>
+        <div className="v2-cmds">{skills.map((s) => <button key={s.cmd} className="v2-cmd" onClick={() => claude(s.cmd)}><span className="v2-ico lg warn"><Icon name="play" size={16} /></span><span><b>{s.cmd}</b><small>{s.hint}</small></span></button>)}</div>
+      </section>
+      {isDesktop && <section className="glass card v2-card s5">
+        <div className="v2-h"><span className="v2-ico warn"><Icon name="folder" size={15} /></span><h2>Folders</h2></div>
+        <div className="v2-folders">{folders.map(([l, p]) => <button key={l} className="v2-folder" onClick={() => bb.openVault(p)}><Icon name="folder" size={18} color="var(--yellow)" />{l}</button>)}</div>
+      </section>}
     </div>
-    <section className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
-      <div className="glass card"><div className="row" style={{ gap: 10 }}><ClaudeLogo size={22} /><h2>Claude commands</h2></div>{skills.map((s) => <div key={s.cmd} className="row" style={{ justifyContent: 'space-between' }}><div><b>{s.cmd}</b><div className="small dim">{s.hint}</div></div><button className="btn sm primary" onClick={() => claude(s.cmd)}><Icon name="play" size={12} /> Run</button></div>)}</div>
-      {isDesktop && <div className="glass card"><div className="row" style={{ gap: 10 }}><Icon name="folder" size={20} color="var(--yellow)" /><h2>Folders</h2></div>
-        <div className="folder-grid">{folders.map(([l, p]) => <button key={l} className="btn" style={{ justifyContent: 'flex-start', gap: 8 }} onClick={() => bb.openVault(p)}><Icon name="folder" size={14} />{l}</button>)}</div>
-      </div>}
-    </section>
   </>;
 }

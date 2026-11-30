@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../ctx';
 import { Header } from './parts';
 import { Icon } from '../ui';
-import { TempLibrary, LibTabs, LIB_TAB_KEY } from './TempLibrary';
+import { TempLibrary, LibTabs, LIB_TAB_KEY, hiddenInPerma, isMergeSound } from './TempLibrary';
 import { bb, isDesktop, type LibrariesScan, type LibItem, type LibStatus } from '../bridge';
 
 function ReusableLibraries() {
@@ -19,7 +19,8 @@ function ReusableLibraries() {
   useEffect(() => { load(); return () => { audio.current?.pause(); }; }, []);
   useEffect(() => { if (scan?.status) setSt(scan.status); }, [scan]);
   useEffect(() => bb.onLibrariesStatus?.((s) => { setSt(s); if (s.state === 'done') load(); }), []);
-  const libs = scan?.libraries ?? [];
+  // K5b flags are dropped, K3 heads + K3 merge sounds moved to Temp > Used (Mo 2026-11-30)
+  const libs = (scan?.libraries ?? []).filter((l) => !hiddenInPerma(l)).map((l) => l.kind !== 'sounds' ? l : { ...l, concepts: l.concepts.map((c) => (/k3|meme/i.test(`${c.id} ${c.name}`) ? { ...c, items: c.items.filter((i) => !isMergeSound(i)) } : c)) });
   const cur = libs.find((l) => l.folder === sel) ?? libs[0];
   const m = (it: LibItem) => !q || `${it.name} ${it.desc ?? ''} ${it.when ?? ''} ${it.tag ?? ''}`.toLowerCase().includes(q.toLowerCase());
   const play = (it: LibItem) => {
@@ -30,16 +31,15 @@ function ReusableLibraries() {
     a.onended = () => setPlaying((p) => (p === it.path ? null : p)); a.play().catch(() => { toast('Could not play sound'); setPlaying(null); });
   };
   const count = (l: typeof libs[number]) => l.kind === 'sounds' ? l.concepts.reduce((n, c) => n + c.items.filter((i) => i.file).length, 0) : l.items.length;
-  const built = scan?.built ? new Date(scan.built).toLocaleString() : '';
-  return <>
-    <Header title="Libraries" sub={scan ? `${libs.length} libraries · ${libs.reduce((n, l) => n + count(l), 0)} items${built ? ` · built ${built}` : ''} · rebuilt automatically when an engine changes` : 'Loading…'}
+    return <>
+    <Header title="Libraries" sub={scan ? `${libs.length} libraries · ${libs.reduce((n, l) => n + count(l), 0)} items` : 'Loading…'}
       right={isDesktop ? <div className="row" style={{ gap: 6 }}>
         {st && st.state !== 'idle' && <span className={`chip ${st.state === 'error' ? 'warn' : ''}`} title={st.msg}>{st.state === 'running' ? 'Rebuilding…' : st.state === 'done' ? 'Up to date' : 'Rebuild error'}</span>}
         <button className="btn sm" disabled={st?.state === 'running'} onClick={async () => { if (bb.librariesRebuild) { setSt(await bb.librariesRebuild()); toast('Rebuilding libraries from the engines…'); } else load(); }}><Icon name="update" size={14} /> Rebuild now</button>
         <button className="btn sm" onClick={() => bb.openVault('Libraries')}><Icon name="folder" size={14} /> Open folder</button>
       </div> : undefined} />
     {!isDesktop && <div className="glass card"><div className="empty">The libraries live in the vault on the PC. Open them in the Windows launcher.</div></div>}
-    {isDesktop && scan && !libs.length && <div className="glass card"><div className="empty">No libraries found in the vault folder Libraries. Build them with: python Engine\Libraries\build_libraries.py Engine Libraries</div></div>}
+    {isDesktop && scan && !libs.length && <div className="glass card"><div className="empty">No libraries yet. Press “Rebuild now” to scan the vault.</div></div>}
     {isDesktop && cur && <>
       <div className="glass card libs-bar">
         <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -47,8 +47,8 @@ function ReusableLibraries() {
             <Icon name={l.kind === 'sounds' ? 'music' : 'grid'} size={12} />{l.concept ? `${l.concept} ` : ''}{l.title} <span className="dim">{count(l)}</span></button>)}
         </div>
         <div className="row" style={{ gap: 8, marginTop: 10, alignItems: 'center' }}>
-          <p className="small dim" style={{ flex: 1, margin: 0 }}>{cur.desc}</p>
-          <input className="in libs-q" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <span style={{ flex: 1 }} />
+          <input className="in libs-q" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} title={cur.desc} />
         </div>
       </div>
       {cur.kind === 'images' && <div className="libs-grid">
@@ -75,8 +75,8 @@ function ReusableLibraries() {
 
 export default function Libraries() {
   const [tab, setTab] = useState<'reuse' | 'temp'>(() => { try { const t = sessionStorage.getItem(LIB_TAB_KEY); sessionStorage.removeItem(LIB_TAB_KEY); return t === 'temp' ? 'temp' : 'reuse'; } catch { return 'reuse'; } });
-  return <>
+  return <div className="libpage">
     <LibTabs tab={tab} setTab={setTab} />
     {tab === 'temp' ? <TempLibrary /> : <ReusableLibraries />}
-  </>;
+  </div>;
 }
