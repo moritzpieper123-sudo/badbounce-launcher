@@ -4,7 +4,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../ctx';
 import { Header } from './parts';
 import { Icon } from '../ui';
-import { bb, isDesktop, type InboxScan, type InboxItem } from '../bridge';
+import { bb, isDesktop, type InboxScan, type InboxItem, type Lib, type LibItem } from '../bridge';
+
+/* Libraries that moved (Mo 2026-11-30): K5b flags are gone (the Flags library covers them); K3 heads and the K3 merge sounds are per video, so they live under Temp > Used. */
+const libText = (l: Lib) => `${l.concept ?? ''} ${l.title} ${l.folder}`.toLowerCase();
+export const isK5bFlags = (l: Lib) => l.kind === 'images' && /flag/.test(libText(l)) && /k5b|battle box/.test(libText(l));
+export const isK3Heads = (l: Lib) => l.kind === 'images' && /head/.test(libText(l)) && /k3|meme/.test(libText(l));
+export const isMergeSound = (it: LibItem) => /merge/i.test(`${it.name} ${it.file ?? ''}`);
+export const hiddenInPerma = (l: Lib) => isK5bFlags(l) || isK3Heads(l);
 
 
 /* K4 song editor: waveform with zoom, play, drag to mark the OPEN passages (music unmuffled), hear the gate (muffled outside the passages).
@@ -199,6 +206,40 @@ function SongEditor({ cid, it, onClose }: { cid: string; it: InboxItem; onClose:
   </div>;
 }
 
+/* "Used": assets that belong to one finished video (K3 heads, K3 merge sounds). Read from the Libraries scan. */
+function UsedAssets() {
+  const { toast } = useApp();
+  const [libs, setLibs] = useState<Lib[] | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => { (bb.libraries ? bb.libraries() : Promise.resolve({ libraries: [] as Lib[] })).then((s) => setLibs(s.libraries)).catch(() => setLibs([])); return () => { audio.current?.pause(); }; }, []);
+  const heads = (libs ?? []).filter(isK3Heads);
+  const merges = (libs ?? []).filter((l) => l.kind === 'sounds').flatMap((l) => l.concepts.filter((c) => /k3|meme/i.test(`${c.id} ${c.name}`)).flatMap((c) => c.items.filter(isMergeSound)));
+  const play = (it: LibItem) => {
+    if (!it.path) return; audio.current?.pause();
+    if (playing === it.path) { setPlaying(null); return; }
+    const a = new Audio(bb.fileUrl(it.path)); audio.current = a; setPlaying(it.path);
+    a.onended = () => setPlaying((p) => (p === it.path ? null : p)); a.play().catch(() => { toast('Could not play sound'); setPlaying(null); });
+  };
+  const nHeads = heads.reduce((n, l) => n + l.items.length, 0);
+  return <section className="glass card v2-card" style={{ marginTop: 4 }}>
+    <div className="v2-h"><span className="v2-ico violet"><Icon name="film" size={15} /></span><h2>Used</h2><span className="sp" /><span className="v2-pill">{nHeads} heads · {merges.length} merge sounds</span></div>
+    {libs && !nHeads && !merges.length && <div className="v2-empty"><Icon name="film" size={22} />Nothing used yet</div>}
+    {nHeads > 0 && <>
+      <div className="v2-label">K3 heads</div>
+      <div className="libs-grid">{heads.flatMap((l) => l.items).map((it) => <div key={it.file ?? it.name} className="v2-in libs-item" title={it.desc || it.name}>{it.path && <img src={bb.fileUrl(it.path)} alt={it.name} loading="lazy" />}<b className="small">{it.name}</b>{it.tag && <span className="chip libs-tag">{it.tag}</span>}</div>)}</div>
+    </>}
+    {merges.length > 0 && <>
+      <div className="v2-label">K3 merge sounds</div>
+      {merges.map((it) => <div key={it.name} className="libs-snd">
+        <button className="btn sm icon" disabled={!it.path} onClick={() => play(it)} aria-label={`Play ${it.name}`}><Icon name={playing === it.path ? 'pause' : 'play'} size={14} /></button>
+        <div style={{ flex: 1, minWidth: 0 }}><b className="small">{it.name}</b>{it.when && <div className="small dim">{it.when}</div>}</div>
+        {it.seconds ? <span className="small dim">{it.seconds.toFixed(2)} s</span> : null}
+      </div>)}
+    </>}
+  </section>;
+}
+
 export function TempLibrary() {
   const { toast } = useApp();
   const [scan, setScan] = useState<InboxScan | null>(null);
@@ -230,7 +271,7 @@ export function TempLibrary() {
   };
   const total = scan?.cats.reduce((n, c) => n + c.left, 0) ?? 0;
   return <>
-    <Header title="Temp library" sub={scan ? `${total} unused items · one-time use, refill it · the automation takes the next unused item` : 'Loading…'}
+    <Header title="Temp library" sub={scan ? `${total} unused items` : 'Loading…'}
       right={isDesktop ? <div className="row" style={{ gap: 6 }}>
         <button className="btn sm" disabled={busy} onClick={refresh}><Icon name="update" size={14} /> {busy ? 'Checking…' : 'Check now'}</button>
         <button className="btn sm" onClick={() => bb.openVault('Inbox')}><Icon name="folder" size={14} /> Open folder</button>
@@ -272,6 +313,7 @@ export function TempLibrary() {
       </div>; })}
       {c.id === 'K4' && c.items.filter((it) => it.name === edit).map((it) => <SongEditor key={it.name} cid={c.id} it={it} onClose={() => setEdit(null)} />)}
     </div>)}
+    {isDesktop && <UsedAssets />}
   </>;
 }
 
@@ -287,11 +329,11 @@ export function LibTabs({ tab, setTab }: { tab: 'reuse' | 'temp'; setTab: (t: 'r
     <span className="libsw-glow" aria-hidden="true" />
     <button role="tab" aria-selected={tab === 'reuse'} className={`libsw-btn ${tab === 'reuse' ? 'on' : ''}`} onClick={() => setTab('reuse')}>
       <span className="libsw-ico"><Icon name="grid" size={22} /></span>
-      <span className="libsw-txt"><b>Perma</b><small>Reusable assets, fill once</small></span>
+      <span className="libsw-txt"><b>Perma</b><small>Reusable</small></span>
     </button>
     {isDesktop && <button role="tab" aria-selected={tab === 'temp'} className={`libsw-btn ${tab === 'temp' ? 'on' : ''}`} onClick={() => setTab('temp')}>
       <span className="libsw-ico"><Icon name="update" size={22} /></span>
-      <span className="libsw-txt"><b>Temp</b><small>One-time songs + meme packs, refill</small></span>
+      <span className="libsw-txt"><b>Temp</b><small>One-time + used</small></span>
       {low > 0 && <span className="libsw-low">{low} low</span>}
     </button>}
   </div>;

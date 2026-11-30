@@ -51,31 +51,36 @@ export default function Control() {
   const nextRow = d.rows[0];
   const nextSlot = d.slots.find((s) => s.when.getTime() > now.getTime() && !s.taken);
 
+  const Tog = ({ on, onClick, icon, label, title }: { on: boolean; onClick: () => void; icon: string; label: string; title: string }) =>
+    <button className={`v2-tog ${on ? 'on' : ''}`} onClick={onClick} title={title} aria-pressed={on}><Icon name={icon} size={14} /><span>{label}</span><i /></button>;
+  const queuedN = au.genJobs.filter((j) => j.state === 'queued').length;
   return <>
-    <Header title="Control Room" sub="Review what the autopilot made, watch what is going viral, and see what it plans next." right={<>
-      <button className={`btn ${au.enabled ? 'primary' : ''}`} onClick={() => set((a) => ({ ...a, enabled: !a.enabled }))} title="When on: renders videos 3 h before the day's first slot and reacts to viral videos. You upload by hand.">
-        <Icon name="sparkle" size={15} /> Autopilot {au.enabled ? 'ON' : 'OFF'}</button>
-      <button className={`btn ${au.cloud !== false ? 'primary' : ''}`} onClick={() => set((a) => ({ ...a, cloud: a.cloud === false }))} title="ON: every evening from 22:00 the launcher plans tomorrow's 5 videos and writes the plan for the Automation mother thread. Its sub threads render them with Gen and save them into Results. OFF: the old local queue renders on this PC."><Icon name="update" size={15} /> Evening plan {au.cloud !== false ? 'ON' : 'OFF'}</button>
-      <button className="btn" onClick={() => set((a) => ({ ...a, producer: viaClaude ? 'launcher' : 'claude' }))} title="Who renders the videos"><Icon name="film" size={15} /> Rendered by {viaClaude ? 'Claude' : 'launcher (K6b, K9 only)'}</button>
-      <button className={`btn ${au.autoApprove ? 'primary' : ''}`} onClick={() => set((a) => ({ ...a, autoApprove: !a.autoApprove }))} title="ON: every new video passes the checks first (length 60-70 s, all four files, valid thumbnail, description rules, no long silence or black screen when ffmpeg is installed). Pass = approved and free to upload, fail = waits for your review with the reason. OFF: you check and approve yourself.">Auto-approve {au.autoApprove ? 'ON' : 'OFF'}</button>
-      {VARIANTS.map((x) => <button key={x.id} className={`btn ${variantOn(au, x.id) ? 'primary' : ''}`} onClick={() => set((a) => ({ ...a, variants: { ...a.variants, [x.id]: !variantOn(a, x.id) } }))} title={`Variant "${x.label}" (${x.sub}). ON: the autopilot tests it once on every eligible concept (K1, K5, K6a, K7a, K7b, K8, K9, K10) and rides it when its post gets hot. OFF: never used.`}>{x.label} variant {variantOn(au, x.id) ? 'ON' : 'OFF'}</button>)}
-      {viaClaude && <button className="btn" onClick={() => set((a) => ({ ...a, model: ({ sonnet: 'haiku', haiku: 'opus', opus: 'sonnet' } as const)[a.model ?? 'sonnet'] }))} title="Which Claude model renders the videos (click to change). Sonnet is the safe default, Haiku is cheapest, Opus is the strongest.">Model: {au.model ?? 'sonnet'}</button>}
-      {isDesktop && <button className="btn" onClick={() => bb.statsFetch?.()}><Icon name="update" size={15} /> Pull data now</button>}
+    <Header title="Control Room" right={<>
+      {isDesktop && <button className="btn v2-top-btn" onClick={() => bb.statsFetch?.()} title="Pull the channel data now"><Icon name="update" size={15} /> Pull data</button>}
     </>} />
-
-    <section className="glass card cr-status">
-      <div className="cr-stat"><small>Autopilot</small><b style={{ color: au.enabled ? 'var(--green)' : 'var(--dim)' }}>{au.enabled ? 'Running' : 'Off'}</b></div>
-      <div className="cr-stat"><small>Next slot</small><b>{nextSlot ? hm(nextSlot.when) : '–'}</b>{nextRow && nextSlot && <span className="small" style={{ color: cidColor(nextRow.cid) }}>{nextRow.cid} {CID_NAME[nextRow.cid]}</span>}</div>
-      <div className="cr-stat"><small>Waiting for your review</small><b style={{ color: stock.pending.length ? 'var(--yellow)' : undefined }}>{stock.pending.length}</b></div>
-      <div className="cr-stat"><small>Approved, ready</small><b>{stock.approved.length}</b></div>
-      <div className="cr-stat"><small>Rendering</small><b>{gen.state === 'running' ? `${gen.cid} #${gen.num}` : au.genJobs.filter((j) => j.state === 'queued').length ? `${au.genJobs.filter((j) => j.state === 'queued').length} queued` : 'idle'}</b>{gen.state === 'running' && <span className="small dim">{gen.msg}</span>}</div>
-      <div className="cr-stat"><small>Last data pull</small><b>{lastPull ? ago(lastPull) : '–'}</b></div>
+    <section className="v2-togs" aria-label="Switches">
+      <Tog on={au.enabled} onClick={() => set((a) => ({ ...a, enabled: !a.enabled }))} icon="sparkle" label="Autopilot" title="When on: renders videos 3 h before the day's first slot and reacts to viral videos. You upload by hand." />
+      <Tog on={au.cloud !== false} onClick={() => set((a) => ({ ...a, cloud: a.cloud === false }))} icon="update" label="Evening plan" title="ON: every evening from 22:00 the launcher plans tomorrow's 5 videos and writes the plan for the Automation mother thread. Its sub threads render them with Gen and save them into Results. OFF: the old local queue renders on this PC." />
+      <Tog on={!!au.autoApprove} onClick={() => set((a) => ({ ...a, autoApprove: !a.autoApprove }))} icon="check" label="Auto-approve" title="ON: every new video passes the checks first (length 60-70 s, all four files, valid thumbnail, description rules, no long silence or black screen when ffmpeg is installed). Pass = approved and free to upload, fail = waits for your review with the reason. OFF: you check and approve yourself." />
+      {VARIANTS.map((x) => <Tog key={x.id} on={variantOn(au, x.id)} onClick={() => set((a) => ({ ...a, variants: { ...a.variants, [x.id]: !variantOn(a, x.id) } }))} icon="film" label={x.label} title={`Variant "${x.label}" (${x.sub}). ON: the autopilot tests it once on every eligible concept (K1, K5, K6a, K7a, K7b, K8, K9, K10) and rides it when its post gets hot. OFF: never used.`} />)}
+      <span className="v2-togs-sp" />
+      <button className="v2-tog plain" onClick={() => set((a) => ({ ...a, producer: viaClaude ? 'launcher' : 'claude' }))} title="Who renders the videos"><Icon name="film" size={14} /><span>{viaClaude ? 'Claude renders' : 'Launcher renders (K6b, K9)'}</span></button>
+      {viaClaude && <button className="v2-tog plain" onClick={() => set((a) => ({ ...a, model: ({ sonnet: 'haiku', haiku: 'opus', opus: 'sonnet' } as const)[a.model ?? 'sonnet'] }))} title="Which Claude model renders the videos (click to change). Sonnet is the safe default, Haiku is cheapest, Opus is the strongest."><Icon name="bolt" size={14} /><span>{au.model ?? 'sonnet'}</span></button>}
     </section>
 
-    <Overview snap={snap} d={d} au={au} now={now} gen={gen} stock={stock} uploads={snap.state.uploads} />
+    <section className="v2-stats">
+      <div className="glass v2-stat"><span className={`v2-ico ${au.enabled ? 'ok' : ''}`}><Icon name="radar" size={16} /></span><div><b style={{ color: au.enabled ? 'var(--green)' : 'var(--dim)' }}>{au.enabled ? 'Running' : 'Off'}</b><small>autopilot</small></div></div>
+      <div className="glass v2-stat"><span className="v2-ico info"><Icon name="clock" size={16} /></span><div><b className="num">{nextSlot ? hm(nextSlot.when) : '–'}</b><small>{nextRow && nextSlot ? <span style={{ color: cidColor(nextRow.cid) }}>{nextRow.cid} {CID_NAME[nextRow.cid]}</span> : 'next slot'}</small></div></div>
+      <div className="glass v2-stat"><span className="v2-ico warn"><Icon name="film" size={16} /></span><div><b className="num" style={{ color: stock.pending.length ? 'var(--yellow)' : undefined }}>{stock.pending.length}</b><small>to review</small></div></div>
+      <div className="glass v2-stat"><span className="v2-ico ok"><Icon name="check" size={16} /></span><div><b className="num">{stock.approved.length}</b><small>approved</small></div></div>
+      <div className="glass v2-stat"><span className={`v2-ico ${gen.state === 'running' ? 'warn' : ''}`}><Icon name="bolt" size={16} /></span><div><b className="num">{gen.state === 'running' ? `${gen.cid} #${gen.num}` : queuedN ? `${queuedN} queued` : 'idle'}</b><small>{gen.state === 'running' ? (gen.msg ?? 'rendering') : 'rendering'}</small></div></div>
+      <div className="glass v2-stat"><span className="v2-ico"><Icon name="download" size={16} /></span><div><b className="num">{lastPull ? ago(lastPull) : '–'}</b><small>data pull</small></div></div>
+    </section>
 
-    {alerts.length > 0 && <section className="glass card cr-alerts">
-      <h2><Icon name="bell" size={16} /> Needs you</h2>
+    <div className="v2-cols">
+      <div className="v2-col">
+    {alerts.length > 0 && <section className="glass card v2-card cr-alerts">
+      <div className="v2-h"><span className="v2-ico bad"><Icon name="bell" size={15} /></span><h2>Needs you</h2><span className="sp" /><span className="v2-pill bad">{alerts.length}</span></div>
       {alerts.map((a) => <div key={a.id} className="cr-alert">
         <div><b>{a.title}</b><div className="small muted">{a.sub}</div><div className="small dim">{ago(a.at)}{a.count > 1 ? ` · ${a.count}x` : ''}</div></div>
         <div className="row" style={{ gap: 6 }}>
@@ -85,10 +90,10 @@ export default function Control() {
       </div>)}
     </section>}
 
-    <section className="glass card">
-      <div className="between"><h2>Review queue <span className="chip">{stock.pending.length} new</span></h2>
+    <section className="glass card v2-card">
+      <div className="between"><div className="v2-h"><span className="v2-ico warn"><Icon name="film" size={15} /></span><h2>Review</h2><span className="v2-pill warn">{stock.pending.length} new</span></div>
         {!au.autoApprove && stock.pending.some((v) => planNums.has(v.num)) && <button className="btn sm primary" onClick={approveTomorrow}><Icon name="check" size={14} /> Approve tomorrow's {stock.pending.filter((v) => planNums.has(v.num)).length}</button>}</div>
-      {!stock.pending.length && <div className="empty">Nothing waiting for review. New videos appear here the moment they are rendered; approved ones move to the Upload page.</div>}
+      {!stock.pending.length && <div className="v2-empty"><Icon name="check" size={22} />Nothing to review</div>}
       {stock.approved.length > 0 && <p className="small dim">{stock.approved.length} approved video{stock.approved.length > 1 ? 's' : ''} ({stock.approved.map((v) => '#' + v.num).join(', ')}) wait on the Upload page. <button className="chip chip-btn" onClick={() => stock.approved.forEach((v) => decide1(v.num, null))}>Undo all</button></p>}
       <div className="cr-queue">
         {[...stock.pending].map((v) => <ReviewCard key={v.num} v={v} approved={au.approvals[String(v.num)] === 'ok'} onDecide={decide1} planned={d.rows.find((r) => r.cid === cidOf(v))} />)}
@@ -96,59 +101,42 @@ export default function Control() {
       {stock.rejected.length > 0 && <p className="small dim">{stock.rejected.length} rejected video{stock.rejected.length > 1 ? 's' : ''} stay in Results and are never offered for upload. <button className="chip chip-btn" onClick={() => stock.rejected.forEach((v) => decide1(v.num, null))}>Undo all</button></p>}
     </section>
 
-    {planList.map((tomorrow) => <section key={tomorrow.date} className="glass card">
-      <h2>{tomorrow.date === ymd(now) ? 'Today' : tomorrow.date === ymd(new Date(now.getTime() + 864e5)) ? 'Tomorrow' : tomorrow.date} · {tomorrow.items.length} videos <span className="small dim" style={{ fontWeight: 400 }}>· planned {ago(tomorrow.at)}, rendered by Claude threads</span></h2>
+    {planList.map((tomorrow) => <section key={tomorrow.date} className="glass card v2-card">
+      <div className="v2-h"><span className="v2-ico info"><Icon name="calendar" size={15} /></span><h2>{tomorrow.date === ymd(now) ? 'Today' : tomorrow.date === ymd(new Date(now.getTime() + 864e5)) ? 'Tomorrow' : tomorrow.date}</h2><span className="sp" /><span className="v2-pill">{tomorrow.items.filter((i) => snap.videos.some((v) => v.num === i.num && v.hasVideo)).length}/{tomorrow.items.length} delivered</span></div>
       {tomorrow.items.map((i) => { const got = snap.videos.some((v) => v.num === i.num && v.hasVideo); return <div key={i.num} className="cr-alert"><div><b>{hm(new Date(i.slotIso))}</b> · #{i.num} <span style={{ color: cidColor(i.cid) }}>{armLabel(`${i.cid}|${i.variant ?? 'plain'}`)}</span> <span className="chip">{i.kind === 'test' ? 'test' : 'best guess'}</span><div className="small dim">{i.reason}</div></div><span className="small" style={{ color: got ? 'var(--green)' : 'var(--dim)' }}>{got ? 'delivered' : 'rendering'}</span></div>; })}
     </section>)}
 
-    <section className="glass card">
-      <h2>Test board <span className="small dim" style={{ fontWeight: 400 }}>· every concept plain 3 posts, every variant 2 posts, then keep or drop</span></h2>
+    <section className="glass card v2-card">
+      <div className="v2-h"><span className="v2-ico violet"><Icon name="target" size={15} /></span><h2>Test board</h2></div>
       <TestOverview snap={snap} now={now} />
     </section>
 
-    <section className="glass card">
-      <h2>Viral radar <span className="small dim" style={{ fontWeight: 400 }}>· videos from the last 3 days, data every 20-45 min</span></h2>
-      {!radar.length ? <div className="empty">No posted video with data yet. The radar fills after the first data pull.</div> :
+    <section className="glass card v2-card">
+      <div className="v2-h"><span className="v2-ico bad"><Icon name="radar" size={15} /></span><h2>Viral radar</h2><span className="sp" /><span className="v2-pill">last 3 days</span></div>
+      {!radar.length ? <div className="v2-empty"><Icon name="radar" size={22} />No data yet</div> :
         <div className="grid g-auto">{radar.map((s) => <RadarCard key={s.link} s={s} snapPost={snap.state.stats.posts.find((p) => p.link && p.link.includes(s.link))} />)}</div>}
     </section>
 
-    <div className="grid g-auto" style={{ alignItems: 'start' }}>
-      <section className="glass card">
-        <h2>Concepts <span className="small dim" style={{ fontWeight: 400 }}>· who wins, who fails</span></h2>
-        {[...d.stats].sort((a, b) => b.hotScore - a.hotScore || b.medianViews - a.medianViews).map((s) => <ConceptRow key={s.cid} s={s} max={maxMed} canGen={viaClaude || ready.has(s.cid)} onQueue={() => queueNow(s.cid)} onCopy={() => copyGen(s.cid, 3)} />)}
-        <p className="small dim">Winner = median views 1.5x the channel; Failing = under 0.5x after {4} judged posts; Hot = a video of it is going viral right now.</p>
-      </section>
-      <section className="glass card">
-        <h2>Plan for the next slots</h2>
-        {!au.enabled && <div className="small dim">Autopilot is off: this is what it would do.</div>}
-        {(() => {
-          const rows = d.slots.filter((s) => s.when.getTime() > now.getTime()).slice(0, 8);
-          if (!rows.length) return <div className="empty">No upcoming slots in the next 3 days (warm-up days post nothing).</div>;
-          return <table className="t"><tbody>{rows.map((s) => {
-            const r = d.rows.find((x) => x.slotIso === s.iso);
-            const u = Object.entries(snap.state.uploads).find(([, x]) => new Date(x.slot ?? x.at).toISOString() === s.iso);
-            const v = u ? byNum.get(+u[0]) : null;
-            return <tr key={s.iso}>
-              <td className="num">{s.when.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })} {hm(s.when)}</td>
-              <td>{u ? <span><b style={{ color: 'var(--green)' }}>Posted</b> #{vn(+u[0])} {cidOf(v) ?? ''}</span> : r ? <span title={r.reason}><span className="dot" style={{ background: cidColor(r.cid), display: 'inline-block', marginRight: 6 }} /><b>{r.cid}</b> {CID_NAME[r.cid]} <span className="small dim">· {r.kind}</span></span> : <span className="small dim">{s.inWindow ? '–' : 'planned 3 h before the first slot of its day'}</span>}</td>
-            </tr>;
-          })}</tbody></table>;
-        })()}
-        {d.rows[0] && <p className="small muted">Why the next one: {d.rows[0].reason}</p>}
-        {au.genJobs.length > 0 && <>
-          <h2 style={{ marginTop: 6 }}>Render queue</h2>
-          {[...au.genJobs].reverse().slice(0, 8).map((j) => <div key={j.id} className="row between small" style={{ gap: 8, flexWrap: 'wrap' }}><span><b>{j.cid}</b> #{j.num}{j.variant && <span className="hm-tag" style={{ marginLeft: 6 }}>{VARIANT_LABEL[j.variant]}</span>} <span className="dim">· {j.reason}{j.first ? ' · runs next' : ''}</span></span>
-            <span className="row" style={{ gap: 6 }}>
-              <span style={{ color: j.state === 'error' ? 'var(--red)' : j.state === 'done' ? 'var(--green)' : 'var(--muted)' }}>{j.state}{j.msg && j.state === 'error' ? `: ${j.msg.slice(0, 60)}` : ''}</span>
-              {j.state === 'queued' && <><button className="btn sm" title="Render this one before all others" onClick={() => set((a) => ({ ...a, genJobs: a.genJobs.map((x) => (x.id === j.id ? { ...x, first: true } : { ...x, first: false })) }))}>Run next</button>
-                <button className="btn sm danger" title="Remove from the queue" onClick={() => set((a) => ({ ...a, genJobs: a.genJobs.filter((x) => x.id !== j.id) }))}>Cancel</button></>}
-              {j.state === 'running' && <button className="btn sm danger" title="Stops this render now. The job ends as 'Stopped by you'." onClick={async () => { await bb.genStop?.(); toast(`Render of ${j.cid} #${j.num} stopped`); }}>Stop</button>}
-            </span></div>)}
-          <button className="btn sm" onClick={() => set((a) => ({ ...a, genJobs: a.genJobs.filter((j) => j.state === 'queued' || j.state === 'running') }))}>Clear finished</button>
-        </>}
-      </section>
+      </div>
+      <div className="v2-col">
+        <Overview snap={snap} d={d} au={au} now={now} gen={gen} stock={stock} uploads={snap.state.uploads} />
+      {au.genJobs.length > 0 && <section className="glass card v2-card">
+        <div className="v2-h"><span className="v2-ico warn"><Icon name="film" size={15} /></span><h2>Render queue</h2></div>
+        {[...au.genJobs].reverse().slice(0, 8).map((j) => <div key={j.id} className="row between small" style={{ gap: 8, flexWrap: 'wrap' }}><span><b>{j.cid}</b> #{j.num}{j.variant && <span className="hm-tag" style={{ marginLeft: 6 }}>{VARIANT_LABEL[j.variant]}</span>} <span className="dim">· {j.reason}{j.first ? ' · runs next' : ''}</span></span>
+          <span className="row" style={{ gap: 6 }}>
+            <span style={{ color: j.state === 'error' ? 'var(--red)' : j.state === 'done' ? 'var(--green)' : 'var(--muted)' }}>{j.state}{j.msg && j.state === 'error' ? `: ${j.msg.slice(0, 60)}` : ''}</span>
+            {j.state === 'queued' && <><button className="btn sm" title="Render this one before all others" onClick={() => set((a) => ({ ...a, genJobs: a.genJobs.map((x) => (x.id === j.id ? { ...x, first: true } : { ...x, first: false })) }))}>Run next</button>
+              <button className="btn sm danger" title="Remove from the queue" onClick={() => set((a) => ({ ...a, genJobs: a.genJobs.filter((x) => x.id !== j.id) }))}>Cancel</button></>}
+            {j.state === 'running' && <button className="btn sm danger" title="Stops this render now. The job ends as 'Stopped by you'." onClick={async () => { await bb.genStop?.(); toast(`Render of ${j.cid} #${j.num} stopped`); }}>Stop</button>}
+          </span></div>)}
+        <button className="btn sm" onClick={() => set((a) => ({ ...a, genJobs: a.genJobs.filter((j) => j.state === 'queued' || j.state === 'running') }))}>Clear finished</button>
+      </section>}
+    <section className="glass card v2-card">
+      <div className="v2-h"><span className="v2-ico ok"><Icon name="star" size={15} /></span><h2>Concepts</h2></div>
+      {[...d.stats].sort((a, b) => b.hotScore - a.hotScore || b.medianViews - a.medianViews).map((s) => <ConceptRow key={s.cid} s={s} max={maxMed} canGen={viaClaude || ready.has(s.cid)} onQueue={() => queueNow(s.cid)} onCopy={() => copyGen(s.cid, 3)} />)}
+    </section>
+      </div>
     </div>
-    <p className="small dim">Rules in force: one day at a time (renders start 3 h before the day's first slot), you upload by hand (the launcher no longer uploads), at most 5 of the same concept in a row then one other, a hot concept gets the next slots and follow-ups. <button className="chip chip-btn" onClick={() => go('upload')}>Upload page</button></p>
   </>;
 }
 
@@ -206,21 +194,20 @@ function ConceptRow({ s, max, canGen, onQueue, onCopy }: { s: ConceptStat; max: 
 function Overview({ snap, d, au, now, gen, stock, uploads }: { snap: Snapshot; d: ReturnType<typeof decide>; au: AutoState; now: Date; gen: GenStatus; stock: ReturnType<typeof stockOf>; uploads: AppState['uploads'] }) {
   const queued = au.genJobs.filter((j) => j.state === 'queued'), running = au.genJobs.find((j) => j.state === 'running');
   const upcoming = d.slots.filter((s) => s.when.getTime() > now.getTime() && s.when.getTime() - now.getTime() < 30 * 3600e3);
-  // headline: what is happening right now and what comes next
-  let headline: string;
-  if (!au.enabled) headline = 'The autopilot is OFF: nothing is rendered by itself. Press "Autopilot OFF" at the top to start it.';
-  else if (gen.state === 'running' || running) headline = `Rendering ${gen.cid ?? running?.cid} #${gen.num ?? running?.num} now. ${queued.length ? `${queued.length} more waiting in the queue.` : 'Nothing else is queued.'}`;
-  else if (queued.length) headline = `${queued.length} render${queued.length > 1 ? 's are' : ' is'} queued and starts within a minute.`;
-  else headline = 'Idle: nothing to render right now.';
+  // headline: what is happening right now
+  let headline: string, hTone = 'info', hIcon = 'radar';
+  if (!au.enabled) { headline = 'Autopilot is off'; hTone = ''; }
+  else if (gen.state === 'running' || running) { headline = `Rendering ${gen.cid ?? running?.cid} #${gen.num ?? running?.num}`; hTone = 'warn'; hIcon = 'film'; }
+  else if (queued.length) { headline = `${queued.length} queued`; hTone = 'warn'; hIcon = 'film'; }
+  else { headline = 'Idle'; hTone = 'ok'; }
   const dayStart = (iso: string) => { const day = ymd(new Date(iso)); const first = d.slots.find((x) => ymd(x.when) === day); return first ? hm(new Date(first.when.getTime() - 3 * 3600e3)) : '–'; };
   const log = [...(au.log ?? [])].reverse().slice(0, 14);
   const dot = { plan: 'var(--yellow)', render: 'var(--blue, #6aa9ff)', upload: 'var(--green)', warn: 'var(--red)', info: 'var(--dim)' } as const;
-  return <section className="glass card">
-    <h2><Icon name="radar" size={16} /> Autopilot overview</h2>
-    <p style={{ margin: '0 0 4px' }}><b>{headline}</b></p>
-    <div className="grid g-auto" style={{ marginTop: 12 }}>
-      <div>
-        <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Next 30 hours: what goes where, and why</h3>
+  return <>
+    <section className="glass card v2-card">
+    <div className="v2-h"><span className={`v2-ico ${hTone}`}><Icon name={hIcon} size={15} /></span><h2>{headline}</h2><span className="sp" /><span className="v2-pill">next 30 h</span></div>
+    <div>
+      <div className="v2-ovlist">
         {upcoming.length ? upcoming.map((s) => {
           const up = Object.entries(uploads).find(([, u]) => new Date(u.slot ?? u.at).toISOString() === s.iso);
           const row = d.rows.find((r) => r.slotIso === s.iso);
@@ -241,13 +228,11 @@ function Overview({ snap, d, au, now, gen, stock, uploads }: { snap: Snapshot; d
             what = <><span className="dot" style={{ background: cidColor(row.cid) }} /> {row.cid} {CID_NAME[row.cid]}</>;
             why = `${row.reason}. ${ready ? `Video #${ready.num} is ready to post.` : job ? `Its video is ${job.state === 'running' ? 'rendering now' : 'queued for rendering'}.` : 'No video yet, a render will be queued.'}`;
           } else { what = <span className="dim">Not planned yet</span>; why = `Planning for this day starts at ${dayStart(s.iso)} (3 h before its first slot).`; }
-          return <div key={s.iso} className="cr-ov-row"><b className="num" style={{ minWidth: 70 }}>{day} {hm(s.when)}</b><div style={{ minWidth: 0 }}><div style={{ color }}>{what}</div><div className="small dim">{why}</div></div></div>;
+          return <div key={s.iso} className="v2-ov"><b className="num" style={{ minWidth: 70 }}>{day} {hm(s.when)}</b><div style={{ minWidth: 0 }}><div style={{ color }}>{what}</div><div className="small dim">{why}</div></div></div>;
         }) : <div className="empty">No slots in the next 30 hours.</div>}
       </div>
-      <div>
-        <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>What it already did</h3>
-        {log.length ? log.map((e, i) => <div key={i} className="cr-ov-row"><span className="dot" style={{ background: dot[e.kind], marginTop: 6 }} /><div style={{ minWidth: 0 }}><div className="small">{e.text}</div><div className="small dim">{ago(e.t)}</div></div></div>) : <div className="empty">Nothing yet. Every action of the autopilot appears here with its reason.</div>}
+        {log.length ? log.slice(0, 8).map((e, i) => <div key={i} className="v2-ov log" title={e.text}><span className="dot" style={{ background: dot[e.kind] }} /><div style={{ minWidth: 0 }}><div className="small v2-1l">{e.text}</div></div><small className="dim">{ago(e.t)}</small></div>) : <div className="v2-empty"><Icon name="bolt" size={22} />No actions yet</div>}
       </div>
-    </div>
-  </section>;
+    </section>
+  </>;
 }

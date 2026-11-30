@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import './styles.css';
+import './redesign.css';
 import { useSnapshot } from './store';
 import { AppCtx } from './ctx';
 import { Background, Icon, Toast, useNow, ThemeButton } from './ui';
@@ -181,12 +182,12 @@ function App() {
           </div>
         </div>}
         <main className="content" key={page}>
-          {!snap.vaultOk && <div className="glass card" style={{ borderColor: 'rgba(255,143,122,.5)' }}><b>Vault not found.</b><span className="muted">Expected the Badbounce folder at {snap.vaultPath}. Change it in Settings (gear icon).</span></div>}
+          {!snap.vaultOk && <div className="glass card" style={{ borderColor: 'rgba(255,143,122,.5)' }}><b>Vault not found</b> <span className="muted">· {snap.vaultPath} · change it in Settings</span></div>}
           {(due || buf.days < 1) && page !== 'vault' && (
             <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-              {due && <button className="btn sm pill-alert" onClick={fetchCsv} disabled={csv.state === 'running'}><Icon name="download" size={15} /> Weekly TikTok CSV is due · {isDesktop ? 'fetch it automatically' : 'import on the PC'}</button>}
-              {due && isDesktop && <button className="btn sm" onClick={() => go('analytics')}><Icon name="csv" size={15} /> Import by hand</button>}
-              {buf.days < 1 && buf.missing2 > 0 && <button className="btn sm pill-alert" onClick={() => bb.runGen(buf.missing2)}><Icon name="film" size={15} /> Buffer under 1 day · Gen x{buf.missing2}</button>}
+              {due && <button className="btn sm pill-alert" onClick={fetchCsv} disabled={csv.state === 'running'}><Icon name="download" size={15} /> CSV due{isDesktop ? ' · fetch' : ''}</button>}
+              {due && isDesktop && <button className="btn sm" onClick={() => go('analytics')}><Icon name="csv" size={15} /> Import</button>}
+              {buf.days < 1 && buf.missing2 > 0 && <button className="btn sm pill-alert" onClick={() => bb.runGen(buf.missing2)}><Icon name="film" size={15} /> Buffer low · Gen x{buf.missing2}</button>}
             </div>
           )}
           <Page />

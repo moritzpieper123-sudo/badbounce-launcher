@@ -19,6 +19,8 @@ export interface Video {
   createdMs: number;
 }
 
+export type RatingKey = 'views' | 'followers' | 'engagement';
+
 export interface UploadRec {
   at: string;        // ISO post time = the slot time it filled (Mo 2026-11-14: a late post counts at its slot time)
   realAt?: string;   // ISO time it was actually marked uploaded
@@ -86,6 +88,7 @@ export interface AppState {
   version: 1;
   uploads: Record<string, UploadRec>;
   notes: Record<string, string>;
+  ratings?: Record<string, Partial<Record<RatingKey, number>>>; // Mo's own 1-10 score per video (Library)
   tasks: Task[];
   autoCols: Record<string, Col>;
   autoDoneAt?: Record<string, string>; // when an auto task was moved to Done

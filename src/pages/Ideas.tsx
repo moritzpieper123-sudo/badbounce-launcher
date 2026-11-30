@@ -83,29 +83,33 @@ export default function Ideas() {
     {hasMedia(i) && <button className={`btn sm icon chev ${openId === i.id ? 'up' : ''}`} aria-label={openId === i.id ? 'Hide video' : 'Show video'} title={openId === i.id ? 'Hide video' : 'Watch video'} onClick={() => toggleOpen(i.id)}><Icon name="play" size={12} /></button>}
     {hasMedia(i) && (seen.has(i.id) || openId === i.id) && media(i)}
   </div>;
+  const [kf, setKf] = useState<string>('all');
+  const kinds = [...new Set(open.map(kVal))];
+  const shownOpen = kf === 'all' ? open : open.filter((i) => kVal(i) === kf);
   return <>
-    <Header title="Idea inbox" sub="Collect ideas for the next videos." right={isDesktop ? <button className="btn" onClick={() => bb.openVault('Ideas/Ideas.md')}><Icon name="folder" size={14} /> Ideas.md</button> : undefined} />
-    <section className="glass card form">
-      <h2>New idea</h2>
-      <label className="f">Idea<textarea className="in" rows={2} placeholder="In one line, e.g. flag battle with the World Cup 2026 groups" value={text} onChange={(e) => setText(e.target.value)} /></label>
-      <div className="form-row">
-        <label className="f" style={{ flex: '1 1 220px' }}>Konzept<KSelect value={k} onChange={setK} /></label>
-        <label className="f" style={{ flex: '3 1 300px' }}>Reference link (optional)<input className="in" placeholder="TikTok video or sound link" value={link} onChange={(e) => setLink(e.target.value)} /></label>
-      </div>
-      <div className="f">Reference video (optional)
+    <Header title="Ideas" right={isDesktop ? <button className="btn v2-top-btn" onClick={() => bb.openVault('Ideas/Ideas.md')}><Icon name="folder" size={14} /> Ideas.md</button> : undefined} />
+    <div className="v2-grid v2-ideas">
+      <section className="glass card v2-card s4 form">
+        <div className="v2-h"><span className="v2-ico warn"><Icon name="bulb" size={15} /></span><h2>New idea</h2></div>
+        <textarea className="in" rows={4} placeholder="One line, e.g. flag battle with the World Cup groups" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save(); }} />
+        <KSelect value={k} onChange={setK} />
+        <input className="in" placeholder="Reference link (TikTok video or sound)" value={link} onChange={(e) => setLink(e.target.value)} />
         <label className={`drop drop-row ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) setFile(f); }}>
           <span className="drop-ico"><Icon name="film" size={18} color="var(--yellow)" /></span>
           {file ? <><span style={{ flex: 1, minWidth: 0, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name} · {(file.size / 1e6).toFixed(1)} MB</span><button className="btn sm" onClick={(e) => { e.preventDefault(); setFile(null); }}>Remove</button></>
-            : <span style={{ flex: 1, color: 'var(--text)', fontWeight: 400, fontSize: 13 }}>Drop a video here, paste it with Ctrl+V, or click to choose</span>}
+            : <span style={{ flex: 1, color: 'var(--muted)', fontWeight: 500, fontSize: 13 }}>Drop, paste or choose a video</span>}
           <input type="file" accept="video/*,image/*" style={{ display: 'none' }} onChange={(e) => e.target.files?.[0] && setFile(e.target.files[0])} />
         </label>
+        <button className="btn primary" disabled={busy} onClick={save}><Icon name="plus" size={15} /> {busy ? 'Saving…' : 'Save idea'}</button>
+      </section>
+      <div className="s8" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--v2-gap)', minWidth: 0 }}>
+        <section className="glass card v2-card grow" style={{ gap: 10 }}>
+          <div className="v2-h"><span className="v2-ico info"><Icon name="bulb" size={15} /></span><h2>Open</h2><span className="v2-pill">{open.length}</span><span className="sp" />
+            {kinds.length > 1 && <div className="v2-seg" style={{ flexWrap: 'wrap' }}><button className={kf === 'all' ? 'on' : ''} onClick={() => setKf('all')}>All</button>{kinds.map((x) => <button key={x} className={kf === x ? 'on' : ''} onClick={() => setKf(x)}>{x === 'new' ? 'New' : x ? `K${x}` : 'Any'}</button>)}</div>}</div>
+          {shownOpen.length ? shownOpen.map(row) : <div className="v2-empty" style={{ minHeight: 160 }}><Icon name="bulb" size={26} />No open ideas</div>}
+        </section>
+        {used.length > 0 && <section className="glass card v2-card" style={{ gap: 6 }}><div className="v2-h"><span className="v2-ico ok"><Icon name="check" size={15} /></span><h2>Used</h2><span className="v2-pill">{used.length}</span></div>{used.map(row)}</section>}
       </div>
-      <div className="row"><button className="btn primary" disabled={busy} onClick={save}><Icon name="plus" size={15} /> {busy ? 'Saving…' : 'Save idea'}</button><span className="small muted">Open ideas go to Ideas/Ideas.md, where Gen picks them up.</span></div>
-    </section>
-    <section className="glass card" style={{ gap: 0 }}>
-      <h2 style={{ marginBottom: 6 }}>Open ideas · {open.length}</h2>
-      {open.length ? open.map(row) : <div className="empty">No open ideas.</div>}
-    </section>
-    {used.length > 0 && <section className="glass card" style={{ gap: 0 }}><h2 style={{ marginBottom: 6 }}>Used</h2>{used.map(row)}</section>}
+    </div>
   </>;
 }

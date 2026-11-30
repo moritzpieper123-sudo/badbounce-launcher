@@ -31,3 +31,22 @@ export function briefing(snap: Snapshot, now: Date): { title: string; lines: str
   lines.push(!au.enabled ? 'The autopilot is switched off, Sir.' : al.length ? `${al.length} item${al.length > 1 ? 's need' : ' needs'} your attention: ${al.slice(0, 3).map((a) => a.title).join('; ')}.` : 'The autopilot is running and nothing needs your attention.');
   return { title, lines };
 }
+
+/* Home report as structured badges instead of sentences (Mo 2026-11-30). */
+export interface ReportChip { id: string; icon: string; tone: 'ok' | 'warn' | 'bad' | 'info'; value: string; label: string; go?: string }
+export function reportChips(snap: Snapshot, now: Date): ReportChip[] {
+  const au = autoOf(snap.state), out: ReportChip[] = [];
+  const today = ymd(now), tomorrow = ymd(new Date(now.getTime() + 864e5)), p = au.plans?.[today] ?? au.plans?.[tomorrow] ?? au.dayPlan;
+  const have = new Set(snap.videos.filter((v) => v.hasVideo).map((v) => v.num));
+  if (au.cloud === false) out.push({ id: 'render', icon: 'film', tone: 'info', value: 'PC', label: 'renders on this PC', go: 'control' });
+  else if (p && (p.date === today || p.date === tomorrow)) {
+    const got = p.items.filter((i) => have.has(i.num)).length;
+    out.push({ id: 'render', icon: 'film', tone: got >= p.items.length ? 'ok' : 'warn', value: `${got}/${p.items.length}`, label: p.date === today ? 'videos today' : 'videos tomorrow', go: 'control' });
+  } else out.push({ id: 'render', icon: 'film', tone: 'info', value: '–', label: h22(now) ? 'plan comes 22:00' : 'no plan yet', go: 'control' });
+  const arms = armStats(snap, now), open = arms.filter((a) => a.verdict === 'testing').length, win = arms.filter((a) => a.verdict === 'winner').length, drop = arms.filter((a) => a.verdict === 'drop').length;
+  out.push({ id: 'tests', icon: 'target', tone: win ? 'ok' : 'info', value: `${open}`, label: `testing${win ? ` · ${win} won` : ''}${drop ? ` · ${drop} dropped` : ''}`, go: 'control' });
+  const al = au.alerts.filter((a) => !a.resolved && a.kind !== 'hot');
+  out.push({ id: 'alerts', icon: al.length ? 'bell' : 'check', tone: !au.enabled ? 'warn' : al.length ? 'bad' : 'ok', value: !au.enabled ? 'Off' : al.length ? String(al.length) : 'OK', label: !au.enabled ? 'autopilot' : al.length ? `need${al.length > 1 ? '' : 's'} you` : 'nothing needs you', go: 'control' });
+  return out;
+}
+const h22 = (now: Date) => now.getHours() < 22;
