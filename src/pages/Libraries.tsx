@@ -39,7 +39,7 @@ function ReusableLibraries() {
         <button className="btn sm" onClick={() => bb.openVault('Libraries')}><Icon name="folder" size={14} /> Open folder</button>
       </div> : undefined} />
     {!isDesktop && <div className="glass card"><div className="empty">The libraries live in the vault on the PC. Open them in the Windows launcher.</div></div>}
-    {isDesktop && scan && !libs.length && <div className="glass card"><div className="empty">No libraries found in the vault folder Libraries. Build them with: python Engine\Libraries\build_libraries.py Engine Libraries</div></div>}
+    {isDesktop && scan && !libs.length && <div className="glass card"><div className="empty">No libraries yet. Press “Rebuild now” to scan the vault.</div></div>}
     {isDesktop && cur && <>
       <div className="glass card libs-bar">
         <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -75,8 +75,8 @@ function ReusableLibraries() {
 
 export default function Libraries() {
   const [tab, setTab] = useState<'reuse' | 'temp'>(() => { try { const t = sessionStorage.getItem(LIB_TAB_KEY); sessionStorage.removeItem(LIB_TAB_KEY); return t === 'temp' ? 'temp' : 'reuse'; } catch { return 'reuse'; } });
-  return <>
+  return <div className="libpage">
     <LibTabs tab={tab} setTab={setTab} />
     {tab === 'temp' ? <TempLibrary /> : <ReusableLibraries />}
-  </>;
+  </div>;
 }

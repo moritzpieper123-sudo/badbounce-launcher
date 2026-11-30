@@ -6,7 +6,7 @@ import { CID_NAME, autoOf, cidOf } from '../autopilot';
 import { armKey, armStats, type ArmStat } from '../dayPlan';
 import { fmtNum, kColor } from '../logic';
 
-const VCOL: Record<string, string> = { testing: '#AAC3F0', keep: '#7FD9A8', winner: '#FFC63A', drop: '#FF8F7A', retest: '#B8A2FF' };
+const VCOL: Record<string, string> = { testing: 'var(--st-info)', keep: 'var(--st-ok)', winner: 'var(--st-warn)', drop: 'var(--st-bad)', retest: 'var(--st-violet)' };
 const ARM_NAME = (s: ArmStat) => (s.variant === 'job' ? 'Job form' : s.variant === 'cat' ? 'Leopard' : 'Plain');
 const SLOTS = 5;   // videos per day
 
@@ -61,7 +61,7 @@ export default function TestOverview({ snap, now }: { snap: Snapshot; now: Date 
       </div>
     </div>
     <p className="small dim" style={{ marginTop: 0 }}>Rough estimate: plain = 3 posts per concept, each variant = 2 posts, {SLOTS} videos a day with the planner's test share, plus about 2 days so the last posts can be judged. Filled dot = judged, soft dot = posted but too fresh, dashed = made or planned, empty = still missing.</p>
-    <div className="grid g-auto">
+    <div className="grid g-auto v2-tb">
       {byCid.map(([cid, arms]) => <div key={cid} className="glass card" style={{ padding: 12 }}>
         <div style={{ fontWeight: 800, color: kColor(parseInt(cid.slice(1), 10)) }}>{cid} <span style={{ fontWeight: 600 }}>{CID_NAME[cid] ?? ''}</span></div>
         {arms.map((s) => <div key={s.key} className="row between" style={{ gap: 8, padding: '5px 0', borderTop: '1px solid rgba(var(--wrgb),.07)', alignItems: 'center' }} title={s.why}>

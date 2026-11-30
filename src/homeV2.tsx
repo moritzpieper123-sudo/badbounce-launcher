@@ -5,7 +5,7 @@ import { Thumb } from './pages/parts';
 import { fmtNum, fmtIn, minsUntil, kColor, ymd } from './logic';
 import type { HomeData } from './homeData';
 
-const SC: Record<string, string> = { uploaded: '#7FD9A8', ready: '#AAC3F0', next: '#FFC63A', missing: '#FF8F7A', overdue: '#FF8F7A', missed: 'rgba(255,255,255,.4)' };
+const SC: Record<string, string> = { uploaded: 'var(--st-ok)', ready: 'var(--st-info)', next: 'var(--st-warn)', missing: 'var(--st-bad)', overdue: 'var(--st-bad)', missed: 'rgba(255,255,255,.4)' };
 const SL: Record<string, string> = { uploaded: 'Posted', ready: 'Ready', next: 'Next', missing: 'No video', overdue: 'Overdue', missed: 'Missed' };
 
 /** The next 24 hours as equal cards in time order. A thin bar on top shows how far the day has run. */
@@ -18,7 +18,7 @@ export function Day24({ d }: { d: HomeData }) {
     {items.map((s) => {
       const isNext = firstNext === s, mins = minsUntil(s.when, d.now);
       const day = ymd(s.when) === ymd(d.now) ? 'Today' : s.when.toLocaleDateString('en-GB', { weekday: 'short' });
-      return <div key={s.when.toISOString()} className={`v2-slot ${s.state} ${isNext ? 'next' : ''}`} style={{ ['--c' as string]: SC[s.state] ?? '#AAC3F0' }} title={SL[s.state]}>
+      return <div key={s.when.toISOString()} className={`v2-slot ${s.state} ${isNext ? 'next' : ''}`} style={{ ['--c' as string]: SC[s.state] ?? 'var(--st-info)' }} title={SL[s.state]}>
         <span className="st"><Icon name={s.state === 'uploaded' ? 'check' : s.state === 'missing' || s.state === 'overdue' ? 'bell' : s.state === 'missed' ? 'x' : 'clock'} size={12} color="currentColor" sw={2.6} /></span>
         <span className="d">{day}</span>
         <span className="t">{s.time}</span>
@@ -96,10 +96,10 @@ export function ReadyCard({ d, go }: { d: HomeData; go: (p: string) => void }) {
 }
 
 export function FeedCard({ d }: { d: HomeData }) {
-  const col: Record<string, string> = { plan: '#AAC3F0', render: '#FFC63A', upload: '#7FD9A8', info: '#96AFDC', warn: '#FF8F7A' };
+  const col: Record<string, string> = { plan: 'var(--st-info)', render: 'var(--st-warn)', upload: 'var(--st-ok)', info: '#96AFDC', warn: 'var(--st-bad)' };
   return <div className="glass card v2-card">
     <div className="v2-h"><span className="v2-ico violet"><Icon name="bolt" size={15} /></span><h2>Autopilot log</h2></div>
-    {d.log.length ? <div className="v2-feed">{d.log.map((l, i) => <div key={i}><i style={{ background: col[l.kind] ?? '#AAC3F0' }} /><time>{new Date(l.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time><span>{l.text}</span></div>)}</div>
+    {d.log.length ? <div className="v2-feed">{d.log.map((l, i) => <div key={i}><i style={{ background: col[l.kind] ?? 'var(--st-info)' }} /><time>{new Date(l.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time><span>{l.text}</span></div>)}</div>
       : <div className="v2-empty"><Icon name="radar" size={22} />No actions yet</div>}
   </div>;
 }

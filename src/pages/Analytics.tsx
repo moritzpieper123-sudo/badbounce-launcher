@@ -38,7 +38,9 @@ export default function Analytics() {
   const [over, setOver] = useState(false);
   const [last, setLast] = useState<CsvResult[] | null>(null);
   const now = new Date(snap.now);
-  const k = kpis(snap), cons = consistency(snap, 56), rw = rewardsEstimate(snap);
+  const k = kpis(snap), cons0 = consistency(snap, 56), rw = rewardsEstimate(snap);
+  const firstOn = cons0.days.findIndex((d) => d.planned >= 0), cons = { ...cons0, days: firstOn > 0 ? cons0.days.slice(firstOn) : cons0.days };
+  const cAll = cons.days.filter((d) => d.planned > 0 && d.done >= d.planned).length, cMiss = cons.days.filter((d) => d.planned > 0 && d.done === 0 && d.date < ymd(new Date(snap.now))).length, cPlan = cons.days.filter((d) => d.planned > 0 && d.date <= ymd(new Date(snap.now))).length;
   const days = cleanDays(snap.state.stats.days);
   const auto0 = automationStart(snap);
   const pace = k.pace, f = k.followers ?? 0;
@@ -67,7 +69,7 @@ export default function Analytics() {
 
     <div className="v2-grid">
       {/* Creator Rewards */}
-      <section className="glass card v2-card s4">
+      <section className="glass card v2-card s4 m5 v2-center">
         <div className="v2-h"><span className="v2-ico warn"><Icon name="star" size={15} /></span><h2>Creator Rewards</h2></div>
         <div className="row" style={{ gap: 18 }}>
           <Rings size={108} rings={[{ frac: f / 10000, color: 'var(--glow)' }, { frac: k.views30 / 100000, color: '#FFC63A' }]} />
@@ -80,7 +82,7 @@ export default function Analytics() {
       </section>
 
       {/* New followers */}
-      <section className="glass card v2-card s8">
+      <section className="glass card v2-card s8 m7">
         <div className="v2-h"><span className="v2-ico info"><Icon name="users" size={15} /></span><h2>New followers</h2><span className="sp" />
           <span className="v2-pill ok">{nf.length ? `+${nfSum} · ${range}d` : k.followers7 != null ? `+${k.followers7} · 7d` : '–'}</span>
           {k.followersPer1k != null && <span className="v2-pill" title="New followers per 1,000 views">{k.followersPer1k.toFixed(1)} / 1K views</span>}</div>
@@ -89,7 +91,7 @@ export default function Analytics() {
       </section>
 
       {/* Forecast */}
-      <section className="glass card v2-card s4">
+      <section className="glass card v2-card s4 m6">
         <div className="v2-h"><span className="v2-ico violet"><Icon name="trend" size={15} /></span><h2>Forecast</h2></div>
         <div className="v2-rows">
           <div className="v2-r"><span className="v2-ico info"><Icon name="users" size={13} /></span><div><b>{pace.perDay != null ? `${pace.perDay >= 0 ? '+' : ''}${pace.perDay.toFixed(1)} / day` : '–'}</b><small>follower pace, 7 days</small></div></div>
@@ -100,8 +102,15 @@ export default function Analytics() {
         {pace.spiky && <span className="v2-pill warn" style={{ alignSelf: 'flex-start' }}>one spike day, read as a rough guide</span>}
       </section>
 
+      {/* Analysis */}
+      <section className="glass card v2-card s4 m6">
+        <div className="v2-h"><span className="v2-ico violet"><Icon name="sparkle" size={15} /></span><h2>Analysis</h2></div>
+        {ins.length ? <div className="v2-rows">{ins.map((i, n) => <div key={n} className="v2-r"><span className={`v2-ico ${i.tone}`}><Icon name={i.icon} size={13} /></span><div><b>{i.head}</b><small>{i.text}</small></div></div>)}</div>
+          : <div className="v2-empty"><Icon name="sparkle" size={22} />Insights appear after the first posts have data</div>}
+      </section>
+
       {/* Income */}
-      <section className="glass card v2-card s4">
+      <section className="glass card v2-card s4 m12">
         <div className="v2-h"><span className="v2-ico ok"><Icon name="coin" size={15} /></span><h2>Income estimate</h2><span className="sp" /><span className="v2-pill" title="If you were in the program, last 30 days">30 days</span></div>
         {rw ? <>
           <div className="v2-big" style={{ color: 'var(--yellow-text)' }}>{eur(rw.revenue[0])} – {eur(rw.revenue[1])}</div>
@@ -112,19 +121,13 @@ export default function Analytics() {
         </> : <div className="v2-empty"><Icon name="coin" size={22} />Needs views and audience countries</div>}
       </section>
 
-      {/* Analysis */}
-      <section className="glass card v2-card s4">
-        <div className="v2-h"><span className="v2-ico violet"><Icon name="sparkle" size={15} /></span><h2>Analysis</h2></div>
-        {ins.length ? <div className="v2-rows">{ins.map((i, n) => <div key={n} className="v2-r"><span className={`v2-ico ${i.tone}`}><Icon name={i.icon} size={13} /></span><div><b>{i.head}</b><small>{i.text}</small></div></div>)}</div>
-          : <div className="v2-empty"><Icon name="sparkle" size={22} />Insights appear after the first posts have data</div>}
-      </section>
-
       <div className="s12"><Milestones followers={k.followers} perDay={k.pace.perDay} now={now} /></div>
 
       {/* Consistency with automation days */}
       <section className="glass card v2-card s12">
         <div className="v2-h"><span className="v2-ico ok"><Icon name="calendar" size={15} /></span><h2>Consistency</h2><span className="sp" />
           <span className="v2-pill warn"><Icon name="bolt" size={12} />{cons.streak} day streak</span></div>
+        <div className="v2-cal-wrap">
         <div className="v2-cal" role="img" aria-label="Days the plan was kept">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <small key={d}>{d}</small>)}
           {Array.from({ length: (parseYmd(cons.days[0].date).getDay() + 6) % 7 }, (_, i) => <span key={`p${i}`} />)}
@@ -132,6 +135,12 @@ export default function Analytics() {
             const isAuto = auto0 != null && d.date >= auto0, st = d.planned < 0 ? 'off' : d.planned === 0 ? 'warm' : d.done >= d.planned ? 'all' : d.done > 0 ? 'some' : d.date === ymd(now) ? 'today' : 'none';
             return <div key={d.date} className={`v2-day-dot ${st} ${isAuto ? 'auto' : ''} ${d.date === auto0 ? 'start' : ''}`} title={`${d.date}: ${d.done}/${d.planned < 0 ? 0 : d.planned}${isAuto ? ' · automation' : ''}${d.date === auto0 ? ' · automation starts' : ''}`}><em>{parseYmd(d.date).getDate()}</em></div>;
           })}
+        </div>
+        <div className="v2-cal-side">
+          <div className="v2-mini"><b>{cAll}<span>/{cPlan}</span></b><small>days fully posted</small></div>
+          <div className="v2-mini"><b>{cMiss}</b><small>days missed</small></div>
+          <div className="v2-mini"><b>{auto0 ? cons.days.filter((d) => d.date >= auto0 && d.done > 0).length : 0}</b><small>automation days posted</small></div>
+        </div>
         </div>
         <div className="v2-legend">
           {[['#7FD9A8', 'all posted'], ['#FFC63A', 'some'], ['#FF8F7A', 'none'], ['rgba(170,195,240,.4)', 'warm-up']].map(([c, l]) => <span key={l}><i style={{ background: c }} />{l}</span>)}

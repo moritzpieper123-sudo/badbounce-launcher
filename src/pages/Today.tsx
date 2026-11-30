@@ -29,7 +29,7 @@ export default function Today() {
     </>} />
     <section className="glass card phone-first" aria-label="Up next"><h2>Up next</h2><NextUpload manual /></section>
     <div className="v2-grid">
-      <section className="glass card v2-card s8" aria-label="Report">
+      <section className="glass card v2-card s8 m8" aria-label="Report">
         <div className="v2-h"><span className="v2-ico"><Icon name="chart" size={15} /></span><h2>Report</h2><span className="sp" />
           {!k.hasData && <span className="v2-pill warn">no channel data yet</span>}</div>
         <div className="v2-report">
@@ -53,14 +53,14 @@ export default function Today() {
           {chips.map((c) => <button key={c.id} className="v2-chip-btn" onClick={() => c.go && go(c.go)}><span className={`v2-ico ${c.tone}`}><Icon name={c.icon} size={13} /></span>{c.value}<small>{c.label}</small></button>)}
         </div>
       </section>
-      <div className="s4"><AutopilotTile d={d} go={go} /></div>
+      <div className="s4 m4"><AutopilotTile d={d} go={go} /></div>
       <section className="glass card v2-card s12">
         <div className="v2-h"><span className="v2-ico info"><Icon name="clock" size={15} /></span><h2>Next 24 hours</h2><span className="sp" /><span className="v2-pill">{d.today.uploaded}/{d.today.total} posted today</span></div>
         <Day24 d={d} />
       </section>
-      <div className="s4"><GoalsCard d={d} /></div>
-      <div className="s5"><WeekCard d={d} /></div>
-      <div className="s3"><ReadyCard d={d} go={go} /></div>
+      <div className="s4 m6"><GoalsCard d={d} /></div>
+      <div className="s5 m6"><WeekCard d={d} /></div>
+      <div className="s3 m12"><ReadyCard d={d} go={go} /></div>
       <div className="s12"><FeedCard d={d} /></div>
     </div>
   </>;

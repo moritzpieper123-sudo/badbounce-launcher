@@ -45,7 +45,7 @@ export default function Control() {
   const planNums = new Set(planList.flatMap((pl) => pl.items.map((i) => i.num)));
   const approveTomorrow = () => set((a) => ({ ...a, approvals: { ...a.approvals, ...Object.fromEntries(stock.pending.filter((v) => planNums.has(v.num)).map((v) => [String(v.num), 'ok' as const])) } }));
   const arms = useMemo(() => armStats(snap, now), [snap, now]);
-  const VCOL: Record<string, string> = { testing: '#AAC3F0', keep: '#7FD9A8', winner: '#FFC63A', drop: '#FF8F7A', retest: '#B8A2FF' };
+  const VCOL: Record<string, string> = { testing: 'var(--st-info)', keep: 'var(--st-ok)', winner: 'var(--st-warn)', drop: 'var(--st-bad)', retest: 'var(--st-violet)' };
   const queueNow = (cid: string) => { if (!bb.genStart) return; set((a) => ({ ...a, genJobs: [...a.genJobs, { id: `${Date.now()}`, cid, num: Math.max(0, ...snap.videos.map((v) => Math.floor(v.num)), ...a.genJobs.map((j) => j.num)) + 1, state: 'queued' as const, at: new Date().toISOString(), reason: 'you asked' }] })); toast(`${cid} is queued for rendering`); };
   const copyGen = async (cid: string, n: number) => { await bb.copyText(`Gen x${n} ${cid}`); toast(`Copied "Gen x${n} ${cid}", paste it in the project chat`); };
   const nextRow = d.rows[0];

@@ -15,7 +15,7 @@ export default function Schedule() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const start = offset > 0 ? parseYmd(ymd(now)) : monday;
   const plan = buildPlan(snap, start, dayDiff(addDays(monday, 6), start) + 1);
-  const color = { uploaded: '#7FD9A8', ready: '#AAC3F0', next: '#FFC63A', missing: '#FF8F7A', overdue: '#FF8F7A', missed: 'var(--dim)' } as const;
+  const color = { uploaded: 'var(--st-ok)', ready: 'var(--st-info)', next: 'var(--st-warn)', missing: 'var(--st-bad)', overdue: 'var(--st-bad)', missed: 'var(--dim)' } as const;
   const label = { uploaded: 'Uploaded', ready: 'Ready', next: 'Next', missing: 'No video', overdue: 'Overdue', missed: 'Missed' } as const;
   const dn = dayNumber(now, snap.state.settings.day1);
   const b = bufferInfo(snap);

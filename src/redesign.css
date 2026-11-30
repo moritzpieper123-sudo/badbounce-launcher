@@ -4,8 +4,13 @@
 :root {
   --v2-pad: 18px; --v2-r: 26px; --v2-r-in: 16px; --v2-gap: 14px;
   --v2-in: rgba(var(--wrgb), .055); --v2-in-2: rgba(var(--wrgb), .09); --v2-line: rgba(var(--wrgb), .1);
-  --v2-ok: #7FD9A8; --v2-warn: #FFC63A; --v2-bad: #FF8F7A; --v2-info: #AAC3F0; --v2-violet: #B8A2FF;
+  --st-ok: #7FD9A8; --st-warn: #FFC63A; --st-bad: #FF8F7A; --st-info: #AAC3F0; --st-violet: #B8A2FF;
+  --v2-ok: var(--st-ok); --v2-warn: var(--st-warn); --v2-bad: var(--st-bad); --v2-info: var(--st-info); --v2-violet: var(--st-violet);
 }
+/* the daylight themes sit on a blue sky: status colours get lighter so text on glass keeps its contrast */
+:root[data-theme='light'] { --st-ok: #BDF5D6; --st-warn: #FFE48F; --st-bad: #FFCFC4; --st-info: #E2ECFF; --st-violet: #E0D8FF; }
+:root[data-theme='medium'] { --st-ok: #9FE8C0; --st-warn: #FFD866; --st-bad: #FFB5A5; --st-info: #CFDDF7; --st-violet: #CFC2FF; }
+:root[data-theme='light'] .cr-badge, :root[data-theme='medium'] .cr-badge { filter: brightness(1.3) saturate(.85); }
 /* page frame: the content column fills the screen height, so a sparse page never leaves a dead zone */
 main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-page { display: flex; flex-direction: column; gap: var(--v2-gap); flex: 1 1 auto; min-height: 0; }
@@ -13,6 +18,7 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-grid > * { min-width: 0; }
 .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s9 { grid-column: span 9; } .s12 { grid-column: span 12; }
 @media (max-width: 1280px) { .v2-grid > .s3 { grid-column: span 6; } .v2-grid > .s4, .v2-grid > .s5 { grid-column: span 6; } .v2-grid > .s7, .v2-grid > .s8, .v2-grid > .s9 { grid-column: span 12; } }
+@media (min-width: 861px) and (max-width: 1280px) { .v2-grid > .m4 { grid-column: span 4; } .v2-grid > .m5 { grid-column: span 5; } .v2-grid > .m6 { grid-column: span 6; } .v2-grid > .m7 { grid-column: span 7; } .v2-grid > .m8 { grid-column: span 8; } .v2-grid > .m12 { grid-column: span 12; } }
 @media (max-width: 860px) { .v2-grid > * { grid-column: span 12 !important; } }
 
 /* card: glass shell, header with an app-icon style badge */
@@ -52,7 +58,7 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-metric { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: var(--v2-r-in); background: var(--v2-in); min-width: 0; }
 .v2-metric .top-row { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .v2-metric .v { font-size: 28px; font-weight: 650; letter-spacing: -.025em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.v2-metric .v.txt { font-size: 20px; padding: 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2-metric .v.txt { font-size: 20px; padding: 4px 0; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
 .v2-metric .foot { font-size: 12px; color: var(--dim); display: flex; align-items: center; gap: 6px; min-height: 18px; }
 .v2-metric .foot .up { color: var(--v2-ok); font-weight: 700; } .v2-metric .foot .down { color: var(--v2-bad); font-weight: 700; }
 .v2-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -192,7 +198,15 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-fun b { text-align: right; color: var(--text); font-size: 12px; }
 .v2-fun .v2-bar { position: relative; height: 8px; }
 .v2-fun .v2-bar i { position: absolute; left: 0; top: 0; }
-.v2-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 560px; }
+.v2-cal-wrap { display: grid; grid-template-columns: minmax(0, 560px) minmax(220px, 320px); gap: 28px; align-items: start; }
+.v2-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.v2-cal-side { display: grid; gap: 10px; }
+.v2-mini { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: var(--v2-r-in); background: var(--v2-in); }
+.v2-mini b { font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.v2-mini b span { font-size: 15px; color: var(--dim); font-weight: 600; }
+.v2-mini small { font-size: 12px; color: var(--dim); }
+@media (max-width: 900px) { .v2-cal-wrap { grid-template-columns: 1fr; } .v2-cal-side { grid-template-columns: repeat(3, 1fr); } }
+.v2-center > :not(.v2-h) { margin-block: auto; }
 .v2-cal > small { text-align: center; font-size: 11px; color: var(--dim); font-weight: 600; }
 .v2-day-dot { aspect-ratio: 1.5; border-radius: 10px; display: grid; place-items: center; background: rgba(var(--wrgb), .05); position: relative; }
 .v2-day-dot em { font-style: normal; font-size: 11px; font-weight: 600; color: rgba(var(--wrgb), .55); font-variant-numeric: tabular-nums; }
@@ -286,3 +300,20 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-ideas .form { justify-content: flex-start; } .v2-ideas .form textarea { flex: 1; min-height: 110px; resize: none; }
 .v2-card.grow { flex: 1; }
 .v2-tools { grid-template-rows: auto 1fr; min-height: calc(100vh - 210px); }
+
+/* Libraries: title first, category switch below it, compact */
+.libpage { display: flex; flex-direction: column; }
+.libpage > header.top { order: -1; }
+.libpage .libsw { max-width: 440px; margin: 14px 0 18px; border-radius: 18px; }
+.libpage .libsw-btn { padding: 9px 14px; gap: 10px; border-radius: 13px; }
+.libpage .libsw-glow { border-radius: 13px; }
+.libpage .libsw-ico { width: 34px; height: 34px; border-radius: 11px; }
+/* Settings: action buttons are buttons, not fields */
+.grid.g-auto .card > .btn:not(.primary) { align-self: flex-start; }
+.grid.g-auto .card > .btn { margin-top: 4px; }
+/* Control Room test board: cards keep their own height */
+.v2-tb { align-items: start; }
+/* phone: previews keep their 9:16 shape, library shows two per row */
+@media (max-width: 900px) { .v2-hero-vid { height: 52vh; width: auto; aspect-ratio: 9 / 16; max-width: 100%; max-height: none; margin-inline: auto; } }
+@media (max-width: 600px) { .v2-lgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .v2-lcard { padding: 8px; border-radius: 20px; } }
+@media (max-width: 600px) { .v2-hero-vid { height: 38vh; } }
