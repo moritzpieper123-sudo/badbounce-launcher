@@ -6,7 +6,7 @@ import { fmtNum, fmtIn, minsUntil } from './logic';
 import { kColor } from './logic';
 import type { HomeData } from './homeData';
 
-const SC: Record<string, string> = { uploaded: '#7FD9A8', ready: '#AAC3F0', next: '#FFC63A', missing: '#FF8F7A', overdue: '#FF8F7A', missed: 'rgba(255,255,255,.25)' };
+const SC: Record<string, string> = { uploaded: '#7FD9A8', ready: '#B7C4FF', next: '#6FE7FF', missing: '#FF8F7A', overdue: '#FF8F7A', missed: 'rgba(255,255,255,.25)' };
 const cls = (g?: boolean, x = '') => `${g ? 'glass card lift ' : ''}hm-card ${x}`.trim();
 const cidNum = (cid: string | null) => (cid ? parseInt(cid.slice(1), 10) : null);
 
@@ -20,7 +20,7 @@ export function Timeline({ d }: { d: HomeData }) {
     <div className="hm-tl-line" />
     {hours.map((h, i) => pos(h.getTime()) > 0 && pos(h.getTime()) < 100 && <span key={i} className="hm-tl-h" style={{ left: `${pos(h.getTime())}%` }}>{String(h.getHours()).padStart(2, '0')}</span>)}
     <span className="hm-tl-now" style={{ left: `${pos(d.now.getTime())}%` }}><i /></span>
-    {items.map((s) => <span key={s.when.toISOString()} className={`hm-tl-slot ${s.state}`} style={{ left: `${pos(s.when.getTime())}%`, ['--c' as string]: SC[s.state] ?? '#AAC3F0' }}>
+    {items.map((s) => <span key={s.when.toISOString()} className={`hm-tl-slot ${s.state}`} style={{ left: `${pos(s.when.getTime())}%`, ['--c' as string]: SC[s.state] ?? '#B7C4FF' }}>
       <i />{s.state === 'uploaded' ? <Icon name="check" size={11} color="currentColor" sw={3} /> : null}
       <b className="num">{s.time}</b><small>{s.state === 'uploaded' ? 'posted' : s.num != null ? `#${s.num}` : '–'}</small>
     </span>)}
@@ -61,8 +61,8 @@ export function StatsPanel({ d, g }: { d: HomeData; g?: boolean }) {
   return <div className={cls(g, "hm-stats")}>
     <div className="hm-h"><Icon name="chart" size={14} color="currentColor" /><b>Channel</b>{d.hit && <span className="hm-tag hot">hit: {d.hit.label}</span>}</div>
     <div className="hm-kpis">
-      <div><small>Followers</small><b className="num">{k.followers != null ? fmtNum(k.followers) : '–'}</b><span>{k.followers7 != null ? `+${k.followers7} in 7 days` : 'goal 10,000'}</span><Spark values={d.followers14} color="#AAC3F0" height={26} area={false} /></div>
-      <div><small>Views, 30 days</small><b className="num">{k.hasData ? fmtNum(k.views30) : '–'}</b><span>{k.views7 && k.viewsPrev7 ? `${k.views7 >= k.viewsPrev7 ? '+' : ''}${Math.round(((k.views7 - k.viewsPrev7) / Math.max(1, k.viewsPrev7)) * 100)}% vs last week` : 'goal 100,000'}</span><Spark values={d.views14} color="#FFC63A" height={26} area={false} /></div>
+      <div><small>Followers</small><b className="num">{k.followers != null ? fmtNum(k.followers) : '–'}</b><span>{k.followers7 != null ? `+${k.followers7} in 7 days` : 'goal 10,000'}</span><Spark values={d.followers14} color="#B7C4FF" height={26} area={false} /></div>
+      <div><small>Views, 30 days</small><b className="num">{k.hasData ? fmtNum(k.views30) : '–'}</b><span>{k.views7 && k.viewsPrev7 ? `${k.views7 >= k.viewsPrev7 ? '+' : ''}${Math.round(((k.views7 - k.viewsPrev7) / Math.max(1, k.viewsPrev7)) * 100)}% vs last week` : 'goal 100,000'}</span><Spark values={d.views14} color="#6FE7FF" height={26} area={false} /></div>
       <div><small>Watched to the end</small><b className="num">{k.fullWatch != null ? `${k.fullWatch.toFixed(0)}%` : '–'}</b><span>{k.avgWatch != null ? `avg ${k.avgWatch.toFixed(1)} s` : 'needs Studio data'}</span></div>
       <div><small>{d.hit ? 'Best video' : 'Best concept'}</small><b className="num">{d.hit ? fmtNum(d.hit.views) : d.best ? d.best.cid : '–'}</b><span>{d.hit ? `${d.hit.label}${d.hit.ratio != null ? ` · ${d.hit.ratio.toFixed(1)}x usual` : ''}` : d.best ? `${d.best.name} · ${fmtNum(d.best.medianViews)} median` : 'no data yet'}</span></div>
     </div>
@@ -75,8 +75,8 @@ const eur = (n: number) => `${Math.round(n)}`;
 export function GoalsPanel({ d, g }: { d: HomeData; g?: boolean }) {
   const f = d.k.followers ?? 0, v = d.k.hasData ? d.k.views30 : 0;
   const rows: [string, string, number, string][] = [
-    ['Followers', `${fmtNum(f)} / 10,000`, f / 10000, '#AAC3F0'],
-    ['Views, 30 days', `${fmtNum(v)} / 100,000`, v / 100000, '#FFC63A'],
+    ['Followers', `${fmtNum(f)} / 10,000`, f / 10000, '#B7C4FF'],
+    ['Views, 30 days', `${fmtNum(v)} / 100,000`, v / 100000, '#6FE7FF'],
     ['Uploaded today', `${d.today.uploaded} / ${d.today.total}`, d.today.total ? d.today.uploaded / d.today.total : 0, '#7FD9A8'],
   ];
   return <div className={cls(g, 'hm-goals')}>
@@ -112,10 +112,10 @@ export function QueuePanel({ d, g }: { d: HomeData; g?: boolean }) {
 }
 
 export function ActivityPanel({ d, g }: { d: HomeData; g?: boolean }) {
-  const col: Record<string, string> = { plan: '#AAC3F0', render: '#FFC63A', upload: '#7FD9A8', info: '#96AFDC', warn: '#FF8F7A' };
+  const col: Record<string, string> = { plan: '#B7C4FF', render: '#6FE7FF', upload: '#7FD9A8', info: '#9EB0F0', warn: '#FF8F7A' };
   return <div className={cls(g, 'hm-act')}>
     <div className="hm-h"><Icon name="radar" size={14} color="currentColor" /><b>What the autopilot did</b></div>
-    {d.log.length ? <div className="hm-log">{d.log.map((l, i) => <div key={i}><i style={{ background: col[l.kind] ?? '#AAC3F0' }} /><span className="num">{new Date(l.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span><em>{l.text}</em></div>)}</div>
+    {d.log.length ? <div className="hm-log">{d.log.map((l, i) => <div key={i}><i style={{ background: col[l.kind] ?? '#B7C4FF' }} /><span className="num">{new Date(l.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span><em>{l.text}</em></div>)}</div>
       : <div className="hm-empty"><Icon name="radar" size={22} color="currentColor" /></div>}
   </div>;
 }

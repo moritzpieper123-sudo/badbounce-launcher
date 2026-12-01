@@ -7,13 +7,13 @@ import { sunTimes, useTheme } from './theme';
 // [top, bottom, blob 1, blob 2, blob 3]
 type Pal = string[];
 const P: Record<string, Pal> = {
-  night: ['#060A1C', '#101833', '#1B2A6B', '#35205C', '#0D3552'],
-  dawn: ['#2A2C66', '#E8896A', '#FF8A65', '#C3549A', '#FFC37A'],
-  morning: ['#5F95DD', '#F3D6B6', '#93C2FF', '#FFD3A0', '#B4A3F0'],
-  day: ['#3A78D2', '#A6CFF3', '#69B0FF', '#B5DEFF', '#8CA4FF'],
-  golden: ['#5279C0', '#FFC98A', '#FFB466', '#FF8F7A', '#8EB2F0'],
-  sunset: ['#33296A', '#FF7448', '#FF5A5F', '#FFA64A', '#9B4DCA'],
-  dusk: ['#121941', '#683876', '#3D2C8D', '#B0487A', '#1E3C7A'],
+  night: ['#050614', '#0A0B2A', '#3B1F9A', '#0E6FA8', '#8A2A84'],
+  dawn: ['#241A5E', '#FF8FB0', '#FF6FA3', '#7C5CFF', '#FFD1A3'],
+  morning: ['#4F6CFF', '#BDE9FF', '#7FD8FF', '#C9B6FF', '#FFC9E6'],
+  day: ['#2E6BFF', '#9FE6FF', '#5FD0FF', '#B49CFF', '#6FF2D0'],
+  golden: ['#4A5FD6', '#FFC1D6', '#FF9CC0', '#8F7BFF', '#FFD7A8'],
+  sunset: ['#2A1B72', '#FF5FA8', '#FF4F8B', '#FF9A5C', '#7A4DFF'],
+  dusk: ['#0F1038', '#5A2A86', '#4B2FD0', '#C2409A', '#1F5AA8'],
 };
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a: string, b: string, t: number) => { const x = hex(a), y = hex(b); return `#${x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('')}`; };
@@ -50,6 +50,12 @@ export function Background() {
   const vars = { '--sky-top': pal[0], '--sky-bot': pal[1], '--sky-a': pal[2], '--sky-b': pal[3], '--sky-c': pal[4] } as React.CSSProperties;
   return <div className="bg sky" aria-hidden="true" style={vars}>
     <i className="blob a" /><i className="blob b" /><i className="blob c" />
+    <svg className="bg-wall" width="100%" height="100%" aria-hidden="true">
+      <defs><pattern id="wl-dots" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="rgba(255,255,255,.55)" /></pattern></defs>
+      <rect width="100%" height="100%" fill="url(#wl-dots)" />
+      <g fill="none" stroke="rgba(255,255,255,.5)" strokeWidth="1.6"><circle cx="22%" cy="34%" r="170" /><circle cx="22%" cy="34%" r="120" /><circle cx="22%" cy="34%" r="70" /><circle cx="80%" cy="76%" r="210" /><circle cx="80%" cy="76%" r="150" /><circle cx="80%" cy="76%" r="90" /></g>
+      <g stroke="rgba(255,255,255,.4)" strokeWidth="1.6"><path d="M0 62% L100% 18%" /><path d="M0 88% L100% 44%" /><path d="M34% 0 L72% 100%" /></g>
+    </svg>
     <i className="bg-shade" />
   </div>;
 }

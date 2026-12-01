@@ -1,0 +1,34 @@
+/* ================= Liquid glass makeover (Mo 2026-12-01) =================
+   Clear glass, not frosted: almost no blur, a faint tint for legibility, a thin specular rim, dark inner shading at the bottom edge.
+   The refraction and the red / green / blue edge split come from src/lens.ts (Chromium). Palette: ice cyan accent on an indigo-violet night. */
+:root {
+  --glass-tint: rgba(8, 10, 34, .22); --glass-tint-2: rgba(8, 10, 34, .12);
+  --glass-blur: blur(3px) saturate(150%);
+  --glass-border: rgba(255,255,255,.18); --glass-hi: rgba(255,255,255,.36);
+  --shadow: 0 30px 80px rgba(2,2,20,.55);
+}
+:root[data-theme='light'] { --glass-tint: rgba(16, 24, 70, .30); --glass-tint-2: rgba(16, 24, 70, .16); --glass-blur: blur(4px) saturate(150%) brightness(.86); }
+:root[data-theme='medium'] { --glass-tint: rgba(18, 12, 56, .27); --glass-tint-2: rgba(18, 12, 56, .14); --glass-blur: blur(4px) saturate(150%) brightness(.92); }
+
+.glass {
+  background-color: transparent;
+  background-image: linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.015) 55%), linear-gradient(var(--glass-tint), var(--glass-tint));
+  border-radius: 28px;
+  box-shadow: 0 24px 60px rgba(2,2,20,.34), inset 0 1px 1px var(--glass-hi), inset 0 -14px 22px -14px rgba(0,0,0,.42), inset 0 0 0 1px rgba(255,255,255,.06), inset 0 0 36px -12px rgba(0,0,0,.3);
+}
+.glass::before { background: radial-gradient(90% 55% at 6% 0%, rgba(255,255,255,.16), transparent 62%); }
+.glass::after {
+  padding: 1.5px;
+  background: linear-gradient(135deg, rgba(255,255,255,.95), rgba(255,255,255,.14) 22%, rgba(255,255,255,.03) 55%, rgba(255,255,255,.18) 84%, rgba(255,255,255,.5));
+}
+.glass .glass { border-radius: 20px; background-image: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.02)); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ov-detail.glass { background-image: none; }
+/* controls: glassy, with a lit top edge */
+.btn { background-image: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.04)); border-color: rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 4px 14px rgba(2,2,20,.22); }
+.btn.primary, .btn.accent { background-image: linear-gradient(180deg, #C6F6FF, var(--accent)); border-color: rgba(255,255,255,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.75), 0 6px 22px rgba(111,231,255,.4); }
+input.in, textarea.in, select.in { background-image: linear-gradient(180deg, rgba(0,0,0,.18), rgba(255,255,255,.03)); border-color: rgba(255,255,255,.16); box-shadow: inset 0 1px 3px rgba(0,0,0,.3); }
+/* sharp wallpaper behind the glass, so the refraction has something to bend */
+.bg .bg-wall { position: absolute; inset: 0; opacity: .24; mix-blend-mode: soft-light; }
+:root[data-theme='light'] .bg .bg-wall { opacity: .24; }
+::selection { background: rgba(111,231,255,.3); }
+@media (prefers-reduced-transparency: reduce) { .glass { background-image: linear-gradient(var(--glass-tint), var(--glass-tint)); -webkit-backdrop-filter: blur(24px) !important; backdrop-filter: blur(24px) !important; } }

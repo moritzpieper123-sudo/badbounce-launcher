@@ -9,8 +9,8 @@ import { autoRatings, type AutoKey } from '../ratings';
 import type { Task, Video, PostStat } from '../types';
 
 const RATE: { key: AutoKey; label: string; icon: string; tint: string }[] = [
-  { key: 'views', label: 'Views', icon: 'play', tint: '#FFC63A' },
-  { key: 'followers', label: 'New followers', icon: 'users', tint: '#AAC3F0' },
+  { key: 'views', label: 'Views', icon: 'play', tint: '#6FE7FF' },
+  { key: 'followers', label: 'New followers', icon: 'users', tint: '#B7C4FF' },
   { key: 'comments', label: 'Comments', icon: 'sparkle', tint: '#FF8F7A' },
   { key: 'engagement', label: 'Engagement', icon: 'sparkle', tint: '#7FD9A8' },
 ];
@@ -100,7 +100,7 @@ export default function Library() {
     <div className="v2-lgrid">{list.map(card)}</div>
   </>;
   return <>
-    <Header title="Library" sub={`${snap.videos.length} videos · scores from numbers updated ${snap.state.stats.importedAt ? new Date(snap.state.stats.importedAt).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'never'} (refreshed every 20-45 min)`} right={<>
+    <Header title="Library" sub={`${snap.videos.length} videos · numbers updated ${snap.state.stats.importedAt ? new Date(snap.state.stats.importedAt).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'never'}`} right={<>
       <div className="v2-seg">
         <button className={src === 'all' ? 'on' : ''} onClick={() => setSrc('all')}>All</button>
         <button className={src === 'auto' ? 'on' : ''} onClick={() => setSrc('auto')}><Icon name="bolt" size={12} />Automation <span className="small dim">{nAuto}</span></button>
