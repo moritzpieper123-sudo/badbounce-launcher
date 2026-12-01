@@ -5,18 +5,20 @@ import { doUploadPack } from '../actions';
 import { Header } from './parts';
 import { Icon, KChip, Stages } from '../ui';
 import { bb, isDesktop } from '../bridge';
-import type { Task, RatingKey, Video } from '../types';
+import { autoRatings, type AutoKey } from '../ratings';
+import type { Task, Video } from '../types';
 
-const RATE: { key: RatingKey; label: string; icon: string; tint: string }[] = [
+const RATE: { key: AutoKey; label: string; icon: string; tint: string }[] = [
   { key: 'views', label: 'Views', icon: 'play', tint: '#FFC63A' },
-  { key: 'followers', label: 'Followers', icon: 'users', tint: '#AAC3F0' },
+  { key: 'followers', label: 'New followers', icon: 'users', tint: '#AAC3F0' },
+  { key: 'comments', label: 'Comments', icon: 'sparkle', tint: '#FF8F7A' },
   { key: 'engagement', label: 'Engagement', icon: 'sparkle', tint: '#7FD9A8' },
 ];
 
-/** 10 steps. Click a step to set it, click the same step again to clear it. */
-function Scale({ value, tint, onChange, label }: { value?: number; tint: string; onChange: (v: number | undefined) => void; label: string }) {
-  return <div className="v2-scale" role="group" aria-label={label} style={{ ['--c' as string]: tint }}>
-    {Array.from({ length: 10 }, (_, i) => <button key={i} type="button" className={value != null && i < value ? 'on' : ''} title={`${label}: ${i + 1}`} aria-label={`${label} ${i + 1}`} onClick={() => onChange(value === i + 1 ? undefined : i + 1)} />)}
+/** 10 steps, read only: filled from the collected TikTok numbers. */
+function Scale({ value, tint, label }: { value?: number; tint: string; label: string }) {
+  return <div className="v2-scale" role="img" aria-label={`${label}: ${value ?? 'not rated yet'}`} style={{ ['--c' as string]: tint }}>
+    {Array.from({ length: 10 }, (_, i) => <span key={i} className={value != null && i < value ? 'on' : ''} />)}
   </div>;
 }
 
@@ -34,17 +36,13 @@ export default function Library() {
     await update((st) => ({ ...st, tasks: [t, ...st.tasks] }));
     toast(`Part 2 task for #${vn(num)} added`);
   };
-  const rate = (num: number, key: RatingKey, v: number | undefined) => update((st) => {
-    const cur = { ...(st.ratings?.[String(num)] ?? {}) };
-    if (v == null) delete cur[key]; else cur[key] = v;
-    return { ...st, ratings: { ...(st.ratings ?? {}), [String(num)]: cur } };
-  });
+  const rated = useMemo(() => autoRatings(snap), [snap]);
   const card = (v: Video) => {
-    const up = snap.state.uploads[String(v.num)], auto = isAutomationVideo(v.num), r = snap.state.ratings?.[String(v.num)] ?? {};
+    const up = snap.state.uploads[String(v.num)], auto = isAutomationVideo(v.num), r = rated[String(v.num)] ?? { young: false };
     const stage = up ? 5 : isReady(v) ? 4 : v.hasVideo ? 3 : v.hasThumb ? 2 : 1;
     const url = v.thumbFile ? bb.fileUrl(v.thumbFile) : '';
     const short = v.durationSec != null && v.durationSec < 60, vw = views.get(v.num);
-    const vals = Object.values(r).filter((x): x is number => x != null), avg = vals.length ? vals.reduce((s, x) => s + x, 0) / vals.length : null;
+    const avg = r.overall ?? null;
     return <div key={v.num} className={`glass v2-lcard ${auto ? 'auto' : ''}`}>
       <div className="poster" style={{ backgroundImage: url ? `url("${url}")` : undefined }}>
         {!url && <div className="ball" />}
@@ -53,10 +51,10 @@ export default function Library() {
         {v.durationSec != null && <span className="chip" style={{ position: 'absolute', right: 8, bottom: 8, background: 'rgba(0,0,0,.55)' }} title={short ? 'Under 1 minute: counts for reach, not for Creator Rewards payouts' : 'Over 1 minute'}>{Math.round(v.durationSec)} s</span>}
       </div>
       <div className="v2-lbody">
-        <div className="between" style={{ alignItems: 'center' }}><b style={{ fontSize: 17 }}>#{vn(v.num)}</b>{avg != null ? <span className="v2-pill warn" title="Your average score"><Icon name="star" size={11} />{avg.toFixed(1)}</span> : vw != null ? <span className="v2-pill"><Icon name="play" size={10} />{fmtNum(vw)}</span> : <span className="small dim">{KONZEPTE[v.konzept ?? 0]?.name ?? ''}</span>}</div>
+        <div className="between" style={{ alignItems: 'center' }}><b style={{ fontSize: 17 }}>#{vn(v.num)}</b>{avg != null ? <span className="v2-pill warn" title="Overall score from the numbers (views 40%, followers 30%, engagement 15%, comments 15%)"><Icon name="star" size={11} />{avg.toFixed(1)}</span> : vw != null ? <span className="v2-pill"><Icon name="play" size={10} />{fmtNum(vw)}</span> : <span className="small dim">{KONZEPTE[v.konzept ?? 0]?.name ?? ''}</span>}</div>
         <Stages n={stage} />
         <div className="v2-rate">
-          {RATE.map((x) => <div key={x.key} className="v2-rate-row"><span title={x.label}><Icon name={x.icon} size={12} color={x.tint} /></span><Scale value={r[x.key]} tint={x.tint} label={`${x.label} #${vn(v.num)}`} onChange={(n) => rate(v.num, x.key, n)} /><b className="num">{r[x.key] ?? '–'}</b></div>)}
+          {RATE.map((x) => <div key={x.key} className="v2-rate-row"><span title={x.label}><Icon name={x.icon} size={12} color={x.tint} /></span><Scale value={r[x.key]} tint={x.tint} label={`${x.label} #${vn(v.num)}`} /><b className="num">{r[x.key] ?? '–'}</b></div>)}
         </div>
         <div className="row" style={{ gap: 6 }}>
           {isReady(v) && !up && <button className="btn sm primary" onClick={() => doUploadPack(v.num, toast)}><Icon name="upload" size={13} /> Upload</button>}
