@@ -22,6 +22,13 @@ function Scale({ value, tint, label }: { value?: number; tint: string; label: st
   </div>;
 }
 
+/** Your own prediction: click a step to set it, click the same step again to clear it. */
+function PickScale({ value, tint, onChange, label }: { value?: number; tint: string; onChange: (v: number | undefined) => void; label: string }) {
+  return <div className="v2-scale pick" role="group" aria-label={label} style={{ ['--c' as string]: tint }}>
+    {Array.from({ length: 10 }, (_, i) => <button key={i} type="button" className={value != null && i < value ? 'on' : ''} title={`${label}: ${i + 1}`} aria-label={`${label} ${i + 1}`} onClick={() => onChange(value === i + 1 ? undefined : i + 1)} />)}
+  </div>;
+}
+
 export default function Library() {
   const { snap, update, toast } = useApp();
   const [k, setK] = useState<number | null>(null);
@@ -36,6 +43,11 @@ export default function Library() {
     await update((st) => ({ ...st, tasks: [t, ...st.tasks] }));
     toast(`Part 2 task for #${vn(num)} added`);
   };
+  const setPotential = (num: number, v: number | undefined) => update((st) => {
+    const cur = { ...(st.ratings?.[String(num)] ?? {}) };
+    if (v == null) delete cur.potential; else cur.potential = v;
+    return { ...st, ratings: { ...(st.ratings ?? {}), [String(num)]: cur } };
+  });
   const rated = useMemo(() => autoRatings(snap), [snap]);
   const card = (v: Video) => {
     const up = snap.state.uploads[String(v.num)], auto = isAutomationVideo(v.num), r = rated[String(v.num)] ?? { young: false };
@@ -55,6 +67,7 @@ export default function Library() {
         <Stages n={stage} />
         <div className="v2-rate">
           {RATE.map((x) => <div key={x.key} className="v2-rate-row"><span title={x.label}><Icon name={x.icon} size={12} color={x.tint} /></span><Scale value={r[x.key]} tint={x.tint} label={`${x.label} #${vn(v.num)}`} /><b className="num">{r[x.key] ?? '–'}</b></div>)}
+          <div className="v2-rate-row"><span title="Your potential prediction"><Icon name="star" size={12} color="#C792FF" /></span><PickScale value={snap.state.ratings?.[String(v.num)]?.potential} tint="#C792FF" label={`Potential #${vn(v.num)}`} onChange={(n) => setPotential(v.num, n)} /><b className="num">{snap.state.ratings?.[String(v.num)]?.potential ?? '–'}</b></div>
         </div>
         <div className="row" style={{ gap: 6 }}>
           {isReady(v) && !up && <button className="btn sm primary" onClick={() => doUploadPack(v.num, toast)}><Icon name="upload" size={13} /> Upload</button>}

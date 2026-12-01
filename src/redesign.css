@@ -264,6 +264,9 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-scale { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
 .v2-scale span { height: 14px; border-radius: 4px; background: rgba(var(--wrgb), .1); }
 .v2-scale span.on { background: var(--c); }
+.v2-scale.pick button { height: 14px; border: 0; padding: 0; border-radius: 4px; background: rgba(var(--wrgb), .1); cursor: pointer; transition: background .15s, transform .12s; }
+.v2-scale.pick button:hover { background: color-mix(in srgb, var(--c) 45%, transparent); transform: scaleY(1.2); }
+.v2-scale.pick button.on { background: var(--c); }
 .v2-note-clip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
 
 /* ---------- Overview ---------- */
