@@ -6,7 +6,7 @@ import { Header } from './parts';
 import { Icon, KChip, Stages } from '../ui';
 import { bb, isDesktop } from '../bridge';
 import { autoRatings, type AutoKey } from '../ratings';
-import type { Task, Video } from '../types';
+import type { Task, Video, PostStat } from '../types';
 
 const RATE: { key: AutoKey; label: string; icon: string; tint: string }[] = [
   { key: 'views', label: 'Views', icon: 'play', tint: '#FFC63A' },
@@ -20,6 +20,17 @@ function Scale({ value, tint, label }: { value?: number; tint: string; label: st
   return <div className="v2-scale" role="img" aria-label={`${label}: ${value ?? 'not rated yet'}`} style={{ ['--c' as string]: tint }}>
     {Array.from({ length: 10 }, (_, i) => <span key={i} className={value != null && i < value ? 'on' : ''} />)}
   </div>;
+}
+
+const n0 = (x?: number) => (x == null ? '–' : fmtNum(x));
+/** The collected TikTok number behind each score. */
+function rawOf(p: PostStat | undefined, k: AutoKey) {
+  if (!p) return '';
+  if (k === 'views') return n0(p.views);
+  if (k === 'followers') return p.newFollowers == null ? '–' : `+${p.newFollowers}`;
+  if (k === 'comments') return n0(p.comments);
+  const e = p.views ? (((p.likes || 0) + (p.comments || 0) + (p.shares || 0) + (p.saves || 0)) / p.views) * 100 : null;
+  return e == null ? '–' : `${e.toFixed(1)}%`;
 }
 
 /** Your own prediction: click a step to set it, click the same step again to clear it. */
@@ -66,8 +77,9 @@ export default function Library() {
         <div className="between" style={{ alignItems: 'center' }}><b style={{ fontSize: 17 }}>#{vn(v.num)}</b>{avg != null ? <span className="v2-pill warn" title={r.young ? 'So far: under 24 h old, the score still moves' : 'Overall score from the numbers (views 40%, followers 30%, engagement 15%, comments 15%)'}><Icon name="star" size={11} />{avg.toFixed(1)}{r.young ? ' so far' : ''}</span> : vw != null ? <span className="v2-pill"><Icon name="play" size={10} />{fmtNum(vw)}</span> : <span className="small dim">{KONZEPTE[v.konzept ?? 0]?.name ?? ''}</span>}</div>
         <Stages n={stage} />
         <div className="v2-rate">
-          {RATE.map((x) => <div key={x.key} className="v2-rate-row"><span title={x.label}><Icon name={x.icon} size={12} color={x.tint} /></span><Scale value={r[x.key]} tint={x.tint} label={`${x.label} #${vn(v.num)}`} /><b className="num">{r[x.key] ?? '–'}</b></div>)}
+          {RATE.map((x) => <div key={x.key} className="v2-rate-row"><span title={x.label}><Icon name={x.icon} size={12} color={x.tint} /></span><Scale value={r[x.key]} tint={x.tint} label={`${x.label} #${vn(v.num)}`} /><b className="num">{r[x.key] ?? '–'}</b><span className="v2-raw num">{rawOf(r.post, x.key)}</span></div>)}
           <div className="v2-rate-row"><span title="Your potential prediction"><Icon name="star" size={12} color="#C792FF" /></span><PickScale value={snap.state.ratings?.[String(v.num)]?.potential} tint="#C792FF" label={`Potential #${vn(v.num)}`} onChange={(n) => setPotential(v.num, n)} /><b className="num">{snap.state.ratings?.[String(v.num)]?.potential ?? '–'}</b></div>
+          {r.post && <div className="v2-raw-line small dim num" title="Likes · shares · saves · average watch time · watched to the end">♥ {n0(r.post.likes)} · ↗ {n0(r.post.shares)} · ⚑ {n0(r.post.saves)} · {r.post.avgWatch != null ? `${r.post.avgWatch.toFixed(0)} s` : '– s'} · {r.post.fullWatch != null ? `${r.post.fullWatch.toFixed(0)}% to end` : '–'}</div>}
         </div>
         <div className="row" style={{ gap: 6 }}>
           {isReady(v) && !up && <button className="btn sm primary" onClick={() => doUploadPack(v.num, toast)}><Icon name="upload" size={13} /> Upload</button>}

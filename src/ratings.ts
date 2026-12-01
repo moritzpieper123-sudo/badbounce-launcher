@@ -2,7 +2,7 @@ import { matchPosts } from './logic';
 import type { PostStat, Snapshot } from './types';
 
 export type AutoKey = 'views' | 'followers' | 'comments' | 'engagement';
-export interface AutoRating { views?: number; followers?: number; comments?: number; engagement?: number; overall?: number; young: boolean }
+export interface AutoRating { views?: number; followers?: number; comments?: number; engagement?: number; overall?: number; young: boolean; post?: PostStat }
 export const AUTO_WEIGHTS: Record<AutoKey, number> = { views: 0.4, followers: 0.3, engagement: 0.15, comments: 0.15 };
 const MIN_AGE_H = 24;   // TikTok numbers are not settled before a day
 
@@ -21,7 +21,7 @@ export function autoRatings(snap: Snapshot): Record<string, AutoRating> {
   const judged = [...best.values()].filter((p) => age(p) >= MIN_AGE_H);
   const out: Record<string, AutoRating> = {};
   for (const [num, p] of best) {
-    const r: AutoRating = { young: age(p) < MIN_AGE_H };   // under 24 h: scores are provisional ("so far") and move as the numbers grow
+    const r: AutoRating = { young: age(p) < MIN_AGE_H, post: p };   // under 24 h: scores are provisional ("so far") and move as the numbers grow
     {
       let sum = 0, w = 0;
       for (const k of Object.keys(val) as AutoKey[]) {

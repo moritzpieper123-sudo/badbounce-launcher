@@ -319,3 +319,7 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 @media (max-width: 900px) { .v2-hero-vid { height: 52vh; width: auto; aspect-ratio: 9 / 16; max-width: 100%; max-height: none; margin-inline: auto; } }
 @media (max-width: 600px) { .v2-lgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .v2-lcard { padding: 8px; border-radius: 20px; } }
 @media (max-width: 600px) { .v2-hero-vid { height: 38vh; } }
+
+.v2-rate-row { grid-template-columns: 16px 1fr 18px 3.4em; }
+.v2-raw { font-size: 11px; opacity: .7; min-width: 3.2em; text-align: right; }
+.v2-raw-line { margin-top: 6px; line-height: 1.4; }
