@@ -72,7 +72,7 @@ export default function Analytics() {
       <section className="glass card v2-card s4 m5 v2-center">
         <div className="v2-h"><span className="v2-ico warn"><Icon name="star" size={15} /></span><h2>Creator Rewards</h2></div>
         <div className="row" style={{ gap: 18 }}>
-          <Rings size={108} rings={[{ frac: f / 10000, color: 'var(--glow)' }, { frac: k.views30 / 100000, color: '#FFC63A' }]} />
+          <Rings size={108} rings={[{ frac: f / 10000, color: 'var(--glow)' }, { frac: k.views30 / 100000, color: 'var(--accent)' }]} />
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
             <div><div className="v2-note">Followers</div><div className="v2-big" style={{ fontSize: 22 }}>{fmtNum(f)}<span className="dim" style={{ fontSize: 14, fontWeight: 500 }}> / 10K</span></div></div>
             <div><div className="v2-note">Views · 30 days</div><div className="v2-big" style={{ fontSize: 22, color: 'var(--yellow-text)' }}>{fmtNum(k.views30)}<span className="dim" style={{ fontSize: 14, fontWeight: 500 }}> / 100K</span></div></div>
@@ -86,7 +86,7 @@ export default function Analytics() {
         <div className="v2-h"><span className="v2-ico info"><Icon name="users" size={15} /></span><h2>New followers</h2><span className="sp" />
           <span className="v2-pill ok">{nf.length ? `+${nfSum} · ${range}d` : k.followers7 != null ? `+${k.followers7} · 7d` : '–'}</span>
           {k.followersPer1k != null && <span className="v2-pill" title="New followers per 1,000 views">{k.followersPer1k.toFixed(1)} / 1K views</span>}</div>
-        {fol.length >= 2 ? <Line lines={[{ name: 'Followers', color: '#FFC63A', pts: fol }]} fx={(x) => new Date(x).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} xl={[fd(new Date(fol[0][0])), 'Today']} h={130} /> : <div className="v2-empty"><Icon name="trend" size={22} />Builds up day by day</div>}
+        {fol.length >= 2 ? <Line lines={[{ name: 'Followers', color: 'var(--accent)', pts: fol }]} fx={(x) => new Date(x).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} xl={[fd(new Date(fol[0][0])), 'Today']} h={130} /> : <div className="v2-empty"><Icon name="trend" size={22} />Builds up day by day</div>}
         {nf.length > 1 && <div className="v2-nfbars" title="New followers per day">{nf.map((d) => <i key={d.date} title={`${fd(parseYmd(d.date))}: +${d.newFollowers}`} style={{ height: `${Math.max(6, (d.newFollowers! / nfMax) * 100)}%` }} />)}</div>}
       </section>
 
@@ -115,7 +115,7 @@ export default function Analytics() {
         {rw ? <>
           <div className="v2-big" style={{ color: 'var(--yellow-text)' }}>{eur(rw.revenue[0])} – {eur(rw.revenue[1])}</div>
           <div className="v2-rows tight">
-            {([['Over 1 min', rw.len], ['For You', rw.fyp], ['Valid', rw.qual], ['Program countries', rw.elig]] as [string, [number, number]][]).map(([l, v]) => <div key={l} className="v2-fun"><span>{l}</span><div className="v2-bar"><i style={{ width: `${v[1] * 100}%`, ['--c' as string]: 'rgba(170,195,240,.35)' }} /><i className="lo" style={{ width: `${v[0] * 100}%`, ['--c' as string]: '#AAC3F0' }} /></div><b className="num">{Math.round(v[0] * 100)}–{Math.round(v[1] * 100)}%</b></div>)}
+            {([['Over 1 min', rw.len], ['For You', rw.fyp], ['Valid', rw.qual], ['Program countries', rw.elig]] as [string, [number, number]][]).map(([l, v]) => <div key={l} className="v2-fun"><span>{l}</span><div className="v2-bar"><i style={{ width: `${v[1] * 100}%`, ['--c' as string]: 'rgba(183,196,255,.35)' }} /><i className="lo" style={{ width: `${v[0] * 100}%`, ['--c' as string]: 'var(--muted)' }} /></div><b className="num">{Math.round(v[0] * 100)}–{Math.round(v[1] * 100)}%</b></div>)}
           </div>
           <div className="v2-btn-row"><span className="v2-pill">RPM {eur(rw.rpm[0])}–{eur(rw.rpm[1])}</span><span className="v2-pill">{fmtNum(Math.round(rw.qualified[0]))}–{fmtNum(Math.round(rw.qualified[1]))} paid views</span></div>
         </> : <div className="v2-empty"><Icon name="coin" size={22} />Needs views and audience countries</div>}
@@ -143,7 +143,7 @@ export default function Analytics() {
         </div>
         </div>
         <div className="v2-legend">
-          {[['#7FD9A8', 'all posted'], ['#FFC63A', 'some'], ['#FF8F7A', 'none'], ['rgba(170,195,240,.4)', 'warm-up']].map(([c, l]) => <span key={l}><i style={{ background: c }} />{l}</span>)}
+          {[['#7FD9A8', 'all posted'], ['#FFC63A', 'some'], ['#FF8F7A', 'none'], ['rgba(183,196,255,.4)', 'warm-up']].map(([c, l]) => <span key={l}><i style={{ background: c }} />{l}</span>)}
           <span className="auto-l"><i />automation days{auto0 ? ` · since ${fd(parseYmd(auto0))}` : ''}</span>
         </div>
       </section>
@@ -179,7 +179,7 @@ function Ring({ value }: { value: number }) {
   const r = 30, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, value));
   return <svg width="76" height="76" viewBox="0 0 76 76" role="img" aria-label={`${Math.round(v * 100)}% to next milestone`} style={{ flexShrink: 0 }}>
     <circle cx="38" cy="38" r={r} fill="none" style={{ stroke: 'rgba(var(--wrgb),.1)' }} strokeWidth="7" />
-    <circle cx="38" cy="38" r={r} fill="none" stroke="#FFC63A" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${c * v} ${c}`} transform="rotate(-90 38 38)" style={{ filter: 'drop-shadow(0 0 6px rgba(255,198,58,.6))' }} />
+    <circle cx="38" cy="38" r={r} fill="none" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${c * v} ${c}`} transform="rotate(-90 38 38)" style={{ filter: 'drop-shadow(0 0 6px rgba(var(--acc-rgb),.6))' }} />
     <text x="38" y="43" textAnchor="middle" style={{ fill: 'var(--text)' }} fontSize="15" fontWeight="700">{Math.round(v * 100)}%</text>
   </svg>;
 }

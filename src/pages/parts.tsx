@@ -51,7 +51,7 @@ export function SlotList({ date }: { date: Date }) {
   const ds = ymd(date);
   const slots = buildPlan(snap, date, 1).filter((s) => s.date === ds);
   if (!slots.length) return <div className="muted small">No uploads planned for this day.</div>;
-  const color = { uploaded: '#7FD9A8', ready: '#AAC3F0', next: '#FFC63A', missing: '#FF8F7A', overdue: '#FF8F7A', missed: 'var(--dim)' } as const;
+  const color = { uploaded: '#7FD9A8', ready: 'var(--muted)', next: 'var(--accent)', missing: '#FF8F7A', overdue: '#FF8F7A', missed: 'var(--dim)' } as const;
   const label = { uploaded: 'Uploaded', ready: 'Ready', next: 'Next', missing: 'No video', overdue: 'Overdue', missed: 'Missed' } as const;
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
     {slots.map((s) => <div key={s.time} className="slotline">

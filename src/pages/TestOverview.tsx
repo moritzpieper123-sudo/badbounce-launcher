@@ -32,7 +32,7 @@ function estimate(stats: ArmStat[]) {
 
 const Dots = ({ s }: { s: ArmStat }) => {
   const posted = Math.max(0, s.posts - s.judged), planned = s.pending;
-  return <span style={{ display: 'inline-flex', gap: 4 }} title={`${s.judged} judged · ${posted} posted, too fresh to judge · ${planned} made or planned, not posted`}>
+  return <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4, flex: '1 1 0', minWidth: 0 }} title={`${s.judged} judged · ${posted} posted, too fresh to judge · ${planned} made or planned, not posted`}>
     {Array.from({ length: Math.max(s.target, s.posts + s.pending) }, (_, i) => {
       const st = i < s.judged ? 'j' : i < s.judged + posted ? 'p' : i < s.committed ? 'q' : 'e';
       const c = VCOL.keep;
@@ -62,9 +62,9 @@ export default function TestOverview({ snap, now }: { snap: Snapshot; now: Date 
     </div>
     <p className="small dim" style={{ marginTop: 0 }}>Rough estimate: plain = 3 posts per concept, each variant = 2 posts, {SLOTS} videos a day with the planner's test share, plus about 2 days so the last posts can be judged. Filled dot = judged, soft dot = posted but too fresh, dashed = made or planned, empty = still missing.</p>
     <div className="grid g-auto v2-tb">
-      {byCid.map(([cid, arms]) => <div key={cid} className="glass card" style={{ padding: 12 }}>
+      {byCid.map(([cid, arms]) => <div key={cid} className="glass card" style={{ padding: 12, minWidth: 0, overflow: 'hidden' }}>
         <div style={{ fontWeight: 800, color: kColor(parseInt(cid.slice(1), 10)) }}>{cid} <span style={{ fontWeight: 600 }}>{CID_NAME[cid] ?? ''}</span></div>
-        {arms.map((s) => <div key={s.key} className="row between" style={{ gap: 8, padding: '5px 0', borderTop: '1px solid rgba(var(--wrgb),.07)', alignItems: 'center' }} title={s.why}>
+        {arms.map((s) => <div key={s.key} className="row between" style={{ gap: 8, minWidth: 0, padding: '5px 0', borderTop: '1px solid rgba(var(--wrgb),.07)', alignItems: 'center' }} title={s.why}>
           <span className="small" style={{ minWidth: 62 }}>{ARM_NAME(s)}</span>
           <Dots s={s} />
           <span className="small dim" style={{ minWidth: 40, textAlign: 'right' }}>{s.medianViews != null ? fmtNum(Math.round(s.medianViews)) : '–'}</span>

@@ -423,11 +423,18 @@ export function matchPosts(snap: Snapshot) {
   const out: { post: PostStat; num: number | null; konzept: number | null; slot: string | null }[] = [];
   // Mo schedules every post himself, so there are no links: match by caption first (the description starts with the video's question), then by scheduled time
   const capKey = (t: string) => t.toLowerCase().replace(/#\S+/g, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
-  const byCap = new Map<string, number>();
-  for (const v of snap.videos) if (v.description) { const k = capKey(v.description); if (k.length >= 12 && snap.state.uploads[String(v.num)]) byCap.set(k, v.num); }
+  const byCap = new Map<string, number[]>();
+  for (const v of snap.videos) if (v.description) { const k = capKey(v.description); if (k.length >= 12 && snap.state.uploads[String(v.num)]) byCap.set(k, [...(byCap.get(k) ?? []), v.num]); }
   for (const p of snap.state.stats.posts) {
     let n: number | null = null;
-    const ck = capKey(p.title || ''); if (ck.length >= 12) { for (const [k, num] of byCap) if (ck.startsWith(k) || k.startsWith(ck)) { n = num; break; } }
+    const ck = capKey(p.title || '');
+    if (ck.length >= 12) {
+      // the same caption can belong to several videos (e.g. two flag battles): the one whose upload time is closest to the post wins
+      const cand: number[] = []; for (const [k, nums] of byCap) if (ck.startsWith(k) || k.startsWith(ck)) cand.push(...nums);
+      const pt = p.postTime ? Date.parse(p.postTime) : NaN;
+      const dist = (num: number) => { const u = snap.state.uploads[String(num)]; return isNaN(pt) || !u ? 0 : Math.min(Math.abs(Date.parse(u.slot ?? u.at) - pt), Math.abs(Date.parse(u.at) - pt)); };
+      if (cand.length) n = cand.sort((a, b) => dist(a) - dist(b))[0];
+    }
     if (n == null && p.postTime) {
       const t = Date.parse(p.postTime);
       if (!isNaN(t)) { let best: [number, number] | null = null; for (const [k, u] of Object.entries(snap.state.uploads)) { const d = Math.min(Math.abs(Date.parse(u.slot ?? u.at) - t), Math.abs(Date.parse(u.at) - t), u.realAt ? Math.abs(Date.parse(u.realAt) - t) : Infinity); if (d < 3 * 3600000 && (!best || d < best[1])) best = [+k, d]; } if (best) n = best[0]; }

@@ -19,7 +19,7 @@ function KSelect({ value, onChange }: { value: string; onChange: (v: string) => 
 const kVal = (i: Pick<Idea, 'konzept' | 'newKonzept'>) => (i.newKonzept ? 'new' : i.konzept ? String(i.konzept) : '');
 const kFields = (v: string) => ({ konzept: v && v !== 'new' ? +v : null, newKonzept: v === 'new' || undefined });
 function IdeaK({ i }: { i: Idea }) {
-  return i.newKonzept ? <span className="chip" style={{ background: 'rgba(255,198,58,.18)', color: 'var(--yellow-text)' }}>✦ New Konzept</span> : <KChip k={i.konzept} />;
+  return i.newKonzept ? <span className="chip" style={{ background: 'rgba(var(--acc-rgb),.18)', color: 'var(--yellow-text)' }}>✦ New Konzept</span> : <KChip k={i.konzept} />;
 }
 
 export default function Ideas() {

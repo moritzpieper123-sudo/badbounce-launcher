@@ -39,7 +39,7 @@ export default function Today() {
           </Metric>
           <Metric icon="play" tint="warn" label="Views · 30 days" foot={k.views30 >= 100000 ? 'goal reached' : 'goal 100,000'}>
             <div className="v num"><Count value={k.hasData ? k.views30 : null} format={fmtNum} /></div>
-            <Spark values={d.views14} color="#FFC63A" height={30} />
+            <Spark values={d.views14} color="var(--accent)" height={30} />
           </Metric>
           <Metric icon="film" tint="ok" label="Watched to the end" foot={k.avgWatch != null ? `avg ${k.avgWatch.toFixed(1)} s` : 'from the CSV'}>
             <div className="v num">{k.fullWatch != null ? `${k.fullWatch.toFixed(0)}%` : '–'}</div>

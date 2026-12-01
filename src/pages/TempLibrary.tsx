@@ -94,11 +94,11 @@ function SongEditor({ cid, it, onClose }: { cid: string; it: InboxItem; onClose:
     // ruler
     const span = v1 - v0, steps = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60], tick = steps.find((x) => (x / span) * w >= 70) ?? 60;
     g.font = '10px sans-serif'; g.textBaseline = 'top';
-    for (let t = Math.ceil(v0 / tick) * tick; t <= v1; t += tick) { const x = xOf(t, w); g.fillStyle = 'rgba(170,195,240,.25)'; g.fillRect(x, 0, 1, h); g.fillStyle = 'rgba(244,246,255,.7)'; g.fillText(fmt(t), x + 3, 2); }
+    for (let t = Math.ceil(v0 / tick) * tick; t <= v1; t += tick) { const x = xOf(t, w); g.fillStyle = 'rgba(183,196,255,.25)'; g.fillRect(x, 0, 1, h); g.fillStyle = 'rgba(244,246,255,.7)'; g.fillText(fmt(t), x + 3, 2); }
     // regions
     const regsNow: Reg[] = regs.map((r, i) => (drag && drag.kind === 'edge' && drag.i === i ? [Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)] : r) as Reg);
     if (drag && drag.kind === 'new') regsNow.push([Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)]);
-    for (const [a, b] of regsNow) { const xa = xOf(a, w), xb = xOf(b, w); g.fillStyle = 'rgba(255,198,58,.26)'; g.fillRect(xa, 0, Math.max(2, xb - xa), h); g.fillStyle = '#FFC63A'; g.fillRect(xa - 1, 0, 3, h); g.fillRect(xb - 2, 0, 3, h); }
+    for (const [a, b] of regsNow) { const xa = xOf(a, w), xb = xOf(b, w); g.fillStyle = 'rgba(111,231,255,.26)'; g.fillRect(xa, 0, Math.max(2, xb - xa), h); g.fillStyle = '#6FE7FF'; g.fillRect(xa - 1, 0, 3, h); g.fillRect(xb - 2, 0, 3, h); }
     if (inMark != null) { g.fillStyle = '#7CF'; g.fillRect(xOf(inMark, w), 0, 2, h); }
     // waveform: per pixel max over the visible samples
     const ch = buf.getChannelData(0), sr = buf.sampleRate;
@@ -106,7 +106,7 @@ function SongEditor({ cid, it, onClose }: { cid: string; it: InboxItem; onClose:
       const t0 = v0 + (px / w) * span, t1 = v0 + ((px + 1) / w) * span;
       const i0 = Math.floor(t0 * sr), i1 = Math.min(ch.length, Math.ceil(t1 * sr)), st = Math.max(1, Math.floor((i1 - i0) / 24));
       let mx = 0; for (let i = i0; i < i1; i += st) { const a = Math.abs(ch[i]); if (a > mx) mx = a; }
-      const hh = Math.max(1.5, mx * (h - 26)); g.fillStyle = inReg((t0 + t1) / 2) ? '#FFE08A' : 'rgba(170,195,240,.6)'; g.fillRect(px, 16 + (h - 16 - hh) / 2, 1, hh);
+      const hh = Math.max(1.5, mx * (h - 26)); g.fillStyle = inReg((t0 + t1) / 2) ? '#FFE08A' : 'rgba(183,196,255,.6)'; g.fillRect(px, 16 + (h - 16 - hh) / 2, 1, hh);
     }
     g.fillStyle = '#fff'; g.fillRect(xOf(pos, w) - 1, 0, 2, h);
   }, [buf, view, regs, drag, pos, inMark]);

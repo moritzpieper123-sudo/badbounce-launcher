@@ -10,7 +10,7 @@ import { bb, isDesktop, type GraphNode, type VaultGraph } from '../bridge';
 
 type N = GraphNode & SimulationNodeDatum & { deg: number; isTag?: boolean };
 type L = SimulationLinkDatum<N> & { s: string; t: string };
-const PALETTE = ['#F4F6FF', '#AAC3F0', '#7FD9A8', '#C9A7FF', '#FF9F7A', '#7EC8E3', '#E79BC6', '#B8E07A', '#9DB2FF'];
+const PALETTE = ['#F4F6FF', '#B7C4FF', '#7FD9A8', '#C9A7FF', '#FF9F7A', '#7EC8E3', '#E79BC6', '#B8E07A', '#9DB2FF'];
 const TAG_COLOR = '#7FD9A8';
 
 function esc(s: string) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!)); }
@@ -148,7 +148,7 @@ export default function VaultGraphPage({ solo = false }: { solo?: boolean }) {
       for (const l of links) {
         const s = l.source as N, t = l.target as N; if (s.x == null || t.x == null) continue;
         const hot = focus && (s.id === focus.id || t.id === focus.id);
-        ctx.strokeStyle = hot ? 'rgba(255,198,58,.85)' : focus || qq ? 'rgba(170,195,240,.07)' : 'rgba(170,195,240,.28)';
+        ctx.strokeStyle = hot ? 'rgba(111,231,255,.85)' : focus || qq ? 'rgba(183,196,255,.07)' : 'rgba(183,196,255,.28)';
         ctx.lineWidth = (hot ? 1.8 : 1) / Math.max(k, .6);
         ctx.beginPath(); ctx.moveTo(s.x, s.y!); ctx.lineTo(t.x, t.y!); ctx.stroke();
       }
@@ -160,7 +160,7 @@ export default function VaultGraphPage({ solo = false }: { solo?: boolean }) {
         const col = colorRef.current(n);
         ctx.shadowColor = col; ctx.shadowBlur = dim ? 0 : (focus?.id === n.id ? 22 : 10) * Math.min(1, k);
         ctx.beginPath(); ctx.arc(n.x, n.y!, focus?.id === n.id ? r * 1.25 : r, 0, 7);
-        if (n.unresolved) { ctx.strokeStyle = col; ctx.lineWidth = 1.4 / Math.max(k, .6); ctx.stroke(); } else { ctx.fillStyle = focus?.id === n.id || (qq && match(n)) ? '#FFC63A' : col; ctx.fill(); }
+        if (n.unresolved) { ctx.strokeStyle = col; ctx.lineWidth = 1.4 / Math.max(k, .6); ctx.stroke(); } else { ctx.fillStyle = focus?.id === n.id || (qq && match(n)) ? '#6FE7FF' : col; ctx.fill(); }
         ctx.shadowBlur = 0;
       }
       // labels: fade in with zoom, always for the focused neighbourhood

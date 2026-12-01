@@ -19,7 +19,7 @@ export interface Video {
   createdMs: number;
 }
 
-export type RatingKey = 'views' | 'followers' | 'engagement';
+export type RatingKey = 'views' | 'followers' | 'engagement' | 'potential';
 
 export interface UploadRec {
   at: string;        // ISO post time = the slot time it filled (Mo 2026-11-14: a late post counts at its slot time)
