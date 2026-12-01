@@ -63,7 +63,7 @@ export default function Library() {
         {v.durationSec != null && <span className="chip" style={{ position: 'absolute', right: 8, bottom: 8, background: 'rgba(0,0,0,.55)' }} title={short ? 'Under 1 minute: counts for reach, not for Creator Rewards payouts' : 'Over 1 minute'}>{Math.round(v.durationSec)} s</span>}
       </div>
       <div className="v2-lbody">
-        <div className="between" style={{ alignItems: 'center' }}><b style={{ fontSize: 17 }}>#{vn(v.num)}</b>{avg != null ? <span className="v2-pill warn" title="Overall score from the numbers (views 40%, followers 30%, engagement 15%, comments 15%)"><Icon name="star" size={11} />{avg.toFixed(1)}</span> : vw != null ? <span className="v2-pill"><Icon name="play" size={10} />{fmtNum(vw)}</span> : <span className="small dim">{KONZEPTE[v.konzept ?? 0]?.name ?? ''}</span>}</div>
+        <div className="between" style={{ alignItems: 'center' }}><b style={{ fontSize: 17 }}>#{vn(v.num)}</b>{avg != null ? <span className="v2-pill warn" title={r.young ? 'So far: under 24 h old, the score still moves' : 'Overall score from the numbers (views 40%, followers 30%, engagement 15%, comments 15%)'}><Icon name="star" size={11} />{avg.toFixed(1)}{r.young ? ' so far' : ''}</span> : vw != null ? <span className="v2-pill"><Icon name="play" size={10} />{fmtNum(vw)}</span> : <span className="small dim">{KONZEPTE[v.konzept ?? 0]?.name ?? ''}</span>}</div>
         <Stages n={stage} />
         <div className="v2-rate">
           {RATE.map((x) => <div key={x.key} className="v2-rate-row"><span title={x.label}><Icon name={x.icon} size={12} color={x.tint} /></span><Scale value={r[x.key]} tint={x.tint} label={`${x.label} #${vn(v.num)}`} /><b className="num">{r[x.key] ?? '–'}</b></div>)}
@@ -88,7 +88,7 @@ export default function Library() {
     <div className="v2-lgrid">{list.map(card)}</div>
   </>;
   return <>
-    <Header title="Library" sub={`${snap.videos.length} videos`} right={<>
+    <Header title="Library" sub={`${snap.videos.length} videos · scores from numbers updated ${snap.state.stats.importedAt ? new Date(snap.state.stats.importedAt).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'never'} (refreshed every 20-45 min)`} right={<>
       <div className="v2-seg">
         <button className={src === 'all' ? 'on' : ''} onClick={() => setSrc('all')}>All</button>
         <button className={src === 'auto' ? 'on' : ''} onClick={() => setSrc('auto')}><Icon name="bolt" size={12} />Automation <span className="small dim">{nAuto}</span></button>

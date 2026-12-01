@@ -21,12 +21,13 @@ export function autoRatings(snap: Snapshot): Record<string, AutoRating> {
   const judged = [...best.values()].filter((p) => age(p) >= MIN_AGE_H);
   const out: Record<string, AutoRating> = {};
   for (const [num, p] of best) {
-    const r: AutoRating = { young: age(p) < MIN_AGE_H };
-    if (!r.young) {
+    const r: AutoRating = { young: age(p) < MIN_AGE_H };   // under 24 h: scores are provisional ("so far") and move as the numbers grow
+    {
       let sum = 0, w = 0;
       for (const k of Object.keys(val) as AutoKey[]) {
         const x = val[k](p); if (x == null) continue;
         const all = judged.map(val[k]).filter((y): y is number => y != null);
+        if (!all.length) continue;
         const below = all.filter((y) => y < x).length, same = all.filter((y) => y === x).length;
         const pct = (below + same / 2) / all.length;              // 0..1, ties share the middle
         const s = Math.min(10, Math.max(1, Math.ceil(pct * 10)));

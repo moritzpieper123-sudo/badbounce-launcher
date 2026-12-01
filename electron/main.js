@@ -549,7 +549,7 @@ function deepFn() {
   try { for (const p of loadState().stats.posts || []) if (p.link && (p.avgWatch != null || p.retention)) known.add((p.link.match(/video\/(\d+)/) || [])[1]); } catch { /* */ }
   return (p) => {
     const age = p.postTime ? (Date.now() - Date.parse(p.postTime)) / 3600e3 : 0;
-    if (age <= 72) return true;
+    if (age <= 168) return true;   // 7 days: follower and watch numbers of late bloomers keep updating (was 3 days)
     const id = (p.link.match(/video\/(\d+)/) || [])[1];
     return !known.has(id) && unknown++ < 8;
   };
