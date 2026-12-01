@@ -79,7 +79,7 @@ export default function Library() {
         <div className="v2-rate">
           {RATE.map((x) => <div key={x.key} className="v2-rate-row"><span title={x.label}><Icon name={x.icon} size={12} color={x.tint} /></span><Scale value={r[x.key]} tint={x.tint} label={`${x.label} #${vn(v.num)}`} /><b className="num">{r[x.key] ?? '–'}</b><span className="v2-raw num">{rawOf(r.post, x.key)}</span></div>)}
           <div className="v2-rate-row"><span title="Your potential prediction"><Icon name="star" size={12} color="#C792FF" /></span><PickScale value={snap.state.ratings?.[String(v.num)]?.potential} tint="#C792FF" label={`Potential #${vn(v.num)}`} onChange={(n) => setPotential(v.num, n)} /><b className="num">{snap.state.ratings?.[String(v.num)]?.potential ?? '–'}</b></div>
-          {r.post && <div className="v2-raw-line small dim num" title="Likes · shares · saves · average watch time · watched to the end">♥ {n0(r.post.likes)} · ↗ {n0(r.post.shares)} · ⚑ {n0(r.post.saves)} · {r.post.avgWatch != null ? `${r.post.avgWatch.toFixed(0)} s` : '– s'} · {r.post.fullWatch != null ? `${r.post.fullWatch.toFixed(0)}% to end` : '–'}</div>}
+          {r.post && <div className="v2-raw-line small dim num" title="Likes · shares · saves">♥ {n0(r.post.likes)} · ↗ {n0(r.post.shares)} · ⚑ {n0(r.post.saves)}</div>}
         </div>
         <div className="row" style={{ gap: 6 }}>
           {isReady(v) && !up && <button className="btn sm primary" onClick={() => doUploadPack(v.num, toast)}><Icon name="upload" size={13} /> Upload</button>}
