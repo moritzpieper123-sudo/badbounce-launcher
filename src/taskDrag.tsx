@@ -9,8 +9,8 @@ import { sfx } from './sfx';
 import type { Col, Task } from './types';
 
 export const COLS: { key: Col; name: string; dot: string }[] = [
-  { key: 'todo', name: 'To do', dot: '#B7C4FF' },
-  { key: 'prog', name: 'In progress', dot: '#6FE7FF' },
+  { key: 'todo', name: 'To do', dot: 'var(--muted)' },
+  { key: 'prog', name: 'In progress', dot: 'var(--accent)' },
   { key: 'done', name: 'Done', dot: '#7FD9A8' },
 ];
 

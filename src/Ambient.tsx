@@ -72,10 +72,10 @@ function Slots({ d }: { d: HomeData }) {
 }
 
 function Activity({ d }: { d: HomeData }) {
-  const col: Record<string, string> = { plan: '#B7C4FF', render: '#6FE7FF', upload: '#7FD9A8', info: '#9EB0F0', warn: '#FF8F7A' };
+  const col: Record<string, string> = { plan: 'var(--muted)', render: 'var(--accent)', upload: '#7FD9A8', info: 'var(--dim)', warn: '#FF8F7A' };
   return <div className="ax-p ax-act">
     <div className="ax-ph"><Icon name="radar" size={17} color="currentColor" /><b>Latest</b></div>
-    <div className="ax-log">{d.log.slice(0, 3).map((l, i) => <div key={i}><i style={{ background: col[l.kind] ?? '#B7C4FF', boxShadow: `0 0 10px ${col[l.kind] ?? '#B7C4FF'}` }} /><span className="num">{hh(new Date(l.t))}</span><em>{l.text}</em></div>)}
+    <div className="ax-log">{d.log.slice(0, 3).map((l, i) => <div key={i}><i style={{ background: col[l.kind] ?? 'var(--muted)', boxShadow: `0 0 10px ${col[l.kind] ?? 'var(--muted)'}` }} /><span className="num">{hh(new Date(l.t))}</span><em>{l.text}</em></div>)}
       {!d.log.length && <div className="ax-empty">–</div>}</div>
   </div>;
 }
@@ -101,10 +101,10 @@ function Player({ m }: { m: MediaNow }) {
 function Stats({ d }: { d: HomeData }) {
   const f = d.k.followers ?? 0, v = d.k.hasData ? d.k.views30 : 0;
   return <div className="ax-p ax-strip">
-    <div className="ax-sg"><Rings size={78} rings={[{ frac: f / 10000, color: '#B7C4FF' }, { frac: v / 100000, color: '#6FE7FF' }, { frac: d.today.total ? d.today.uploaded / d.today.total : 0, color: '#7FD9A8' }]} />
+    <div className="ax-sg"><Rings size={78} rings={[{ frac: f / 10000, color: 'var(--muted)' }, { frac: v / 100000, color: 'var(--accent)' }, { frac: d.today.total ? d.today.uploaded / d.today.total : 0, color: '#7FD9A8' }]} />
       <div><small>Today</small><b className="num">{d.today.uploaded}/{d.today.total}</b></div></div>
-    <div className="ax-sg"><div><small><Icon name="check" size={13} color="currentColor" /> Followers</small><b className="num">{d.k.followers != null ? fmtNum(d.k.followers) : '–'}</b></div><Spark values={d.followers14} color="#B7C4FF" height={44} area={false} /></div>
-    <div className="ax-sg"><div><small><Icon name="play" size={12} color="currentColor" /> Views · 30 d</small><b className="num">{d.k.hasData ? fmtNum(d.k.views30) : '–'}</b></div><Spark values={d.views14} color="#6FE7FF" height={44} area={false} /></div>
+    <div className="ax-sg"><div><small><Icon name="check" size={13} color="currentColor" /> Followers</small><b className="num">{d.k.followers != null ? fmtNum(d.k.followers) : '–'}</b></div><Spark values={d.followers14} color="var(--muted)" height={44} area={false} /></div>
+    <div className="ax-sg"><div><small><Icon name="play" size={12} color="currentColor" /> Views · 30 d</small><b className="num">{d.k.hasData ? fmtNum(d.k.views30) : '–'}</b></div><Spark values={d.views14} color="var(--accent)" height={44} area={false} /></div>
   </div>;
 }
 

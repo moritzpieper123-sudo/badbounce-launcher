@@ -42,20 +42,5 @@ export function themePalette(mode: string, theme: string, now: Date): Pal {
 /** The same palette pulled towards black: for the screen saver. */
 export function darkPalette(pal: Pal, k = 0.78): Pal { return pal.map((c) => mix(c, '#010206', k)); }
 
-export function Background() {
-  const { mode, theme } = useTheme();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const i = setInterval(() => setNow(new Date()), 60e3); return () => clearInterval(i); }, []);
-  const pal = mode === 'auto' ? skyPalette(now) : theme === 'dark' ? P.night : theme === 'medium' ? P.sunset : P.day;
-  const vars = { '--sky-top': pal[0], '--sky-bot': pal[1], '--sky-a': pal[2], '--sky-b': pal[3], '--sky-c': pal[4] } as React.CSSProperties;
-  return <div className="bg sky" aria-hidden="true" style={vars}>
-    <i className="blob a" /><i className="blob b" /><i className="blob c" />
-    <svg className="bg-wall" width="100%" height="100%" aria-hidden="true">
-      <defs><pattern id="wl-dots" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="rgba(255,255,255,.55)" /></pattern></defs>
-      <rect width="100%" height="100%" fill="url(#wl-dots)" />
-      <g fill="none" stroke="rgba(255,255,255,.5)" strokeWidth="1.6"><circle cx="22%" cy="34%" r="170" /><circle cx="22%" cy="34%" r="120" /><circle cx="22%" cy="34%" r="70" /><circle cx="80%" cy="76%" r="210" /><circle cx="80%" cy="76%" r="150" /><circle cx="80%" cy="76%" r="90" /></g>
-      <g stroke="rgba(255,255,255,.4)" strokeWidth="1.6"><path d="M0 62% L100% 18%" /><path d="M0 88% L100% 44%" /><path d="M34% 0 L72% 100%" /></g>
-    </svg>
-    <i className="bg-shade" />
-  </div>;
-}
+/** Minimal build: no moving scene, the page is a flat colour (see mono.css). */
+export function Background() { return null; }

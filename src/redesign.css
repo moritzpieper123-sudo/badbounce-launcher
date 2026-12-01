@@ -37,7 +37,7 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-seg button:hover { color: var(--text); }
 .v2-seg button.on { background: rgba(var(--wrgb), .16); color: var(--text); box-shadow: inset 0 1px 0 rgba(var(--wrgb), .2), 0 2px 8px rgba(0,0,0,.2); }
 .v2-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--v2-in-2); color: var(--muted); white-space: nowrap; }
-.v2-pill.ok { color: var(--v2-ok); background: rgba(127,217,168,.14); } .v2-pill.warn { color: var(--v2-warn); background: rgba(255,198,58,.14); } .v2-pill.bad { color: var(--v2-bad); background: rgba(255,143,122,.15); } .v2-pill.info { color: var(--v2-info); background: rgba(183,196,255,.14); }
+.v2-pill.ok { color: var(--v2-ok); background: rgba(127,217,168,.14); } .v2-pill.warn { color: var(--v2-warn); background: rgba(255,198,58,.14); } .v2-pill.bad { color: var(--v2-bad); background: rgba(255,143,122,.15); } .v2-pill.info { color: var(--v2-info); background: rgba(var(--wrgb),.14); }
 .v2-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
 .v2-big { font-size: 30px; font-weight: 650; letter-spacing: -.025em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .v2-note { font-size: 12.5px; color: var(--muted); }
@@ -78,7 +78,7 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-slot .w span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v2-slot .st { position: absolute; top: 10px; right: 10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--c); }
 .v2-slot.uploaded { opacity: .6; } .v2-slot.missed { opacity: .4; }
-.v2-slot.next { background: rgba(111,231,255,.12); border-color: rgba(111,231,255,.45); box-shadow: 0 0 26px rgba(111,231,255,.12); }
+.v2-slot.next { background: rgba(var(--acc-rgb),.12); border-color: rgba(var(--acc-rgb),.45); box-shadow: 0 0 26px rgba(var(--acc-rgb),.12); }
 .v2-slot.next .t { color: var(--yellow-text); }
 .v2-slot.missing .t, .v2-slot.overdue .t { color: var(--v2-bad); }
 .v2-day-meter { position: relative; height: 4px; border-radius: 4px; background: rgba(var(--wrgb), .1); }
@@ -101,7 +101,7 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-orb { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; color: var(--dim); background: rgba(var(--wrgb), .06); border: 1px solid rgba(var(--wrgb), .12); }
 .v2-orb.on { color: var(--v2-ok); background: rgba(127,217,168,.12); border-color: rgba(127,217,168,.35); box-shadow: 0 0 26px rgba(127,217,168,.18); }
 .v2-orb.bad { color: var(--v2-bad); background: rgba(255,107,92,.12); border-color: rgba(255,107,92,.4); }
-.v2-orb.busy { color: var(--yellow); background: rgba(111,231,255,.12); border-color: rgba(111,231,255,.4); animation: hmpulse 2.2s ease-in-out infinite; }
+.v2-orb.busy { color: var(--yellow); background: rgba(var(--acc-rgb),.12); border-color: rgba(var(--acc-rgb),.4); animation: hmpulse 2.2s ease-in-out infinite; }
 .v2-ap-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .v2-ap-stats > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 14px; background: var(--v2-in); }
 .v2-ap-stats b { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -128,7 +128,7 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-sched { flex: 1 1 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; min-height: calc(100vh - 200px); }
 .v2-day-col { display: flex; flex-direction: column; border-radius: var(--v2-r); overflow: hidden; }
 .v2-day-col.past { opacity: .6; }
-.v2-day-col.today { box-shadow: inset 0 1px 1px var(--glass-hi), 0 0 0 1.5px rgba(111,231,255,.55), 0 0 36px rgba(111,231,255,.14); }
+.v2-day-col.today { box-shadow: inset 0 1px 1px var(--glass-hi), 0 0 0 1.5px rgba(var(--acc-rgb),.55), 0 0 36px rgba(var(--acc-rgb),.14); }
 .v2-day-h { display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 14px 10px; }
 .v2-day-h .wd { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
 .v2-day-col.today .wd { color: var(--yellow-text); }
@@ -137,7 +137,7 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-day-h small { font-size: 11px; color: var(--dim); }
 .v2-day-b { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 0 10px 12px; }
 .v2-sl { flex: 1 1 0; min-height: 84px; max-height: 150px; justify-content: space-between; display: flex; flex-direction: column; gap: 8px; padding: 10px 11px; border-radius: 16px; background: var(--v2-in); border-left: 3px solid var(--c); }
-.v2-sl.next { background: rgba(111,231,255,.12); }
+.v2-sl.next { background: rgba(var(--acc-rgb),.12); }
 .v2-sl.uploaded { opacity: .65; }
 .v2-sl-h { display: flex; justify-content: space-between; align-items: center; }
 .v2-sl-h b { font-size: 17px; font-weight: 650; }
@@ -211,7 +211,7 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-day-dot { aspect-ratio: 1.5; border-radius: 10px; display: grid; place-items: center; background: rgba(var(--wrgb), .05); position: relative; }
 .v2-day-dot em { font-style: normal; font-size: 11px; font-weight: 600; color: rgba(var(--wrgb), .55); font-variant-numeric: tabular-nums; }
 .v2-day-dot.all { background: #7FD9A8; } .v2-day-dot.some { background: #FFC63A; } .v2-day-dot.none { background: #FF8F7A; }
-.v2-day-dot.warm { background: rgba(183,196,255,.2); } .v2-day-dot.today { background: rgba(var(--wrgb), .14); }
+.v2-day-dot.warm { background: rgba(var(--wrgb),.2); } .v2-day-dot.today { background: rgba(var(--wrgb), .14); }
 .v2-day-dot.all em, .v2-day-dot.some em, .v2-day-dot.none em { color: rgba(4,5,10,.7); }
 /* automation days: a violet ring + dot, so the first automated day is easy to find */
 .v2-day-dot.auto { box-shadow: 0 0 0 2px #B8A2FF, 0 0 14px rgba(184,162,255,.35); }

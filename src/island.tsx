@@ -109,7 +109,7 @@ function Island() {
   const time = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const doneN = st.todaySlots.filter((s) => s.uploaded).length;
   const nextMins = next ? minsUntil(next.when, now) : 0;
-  const slotColor = (s: (typeof st.todaySlots)[number]) => s.uploaded ? '#7FD9A8' : s.state === 'overdue' || s.state === 'missing' ? '#FF8F7A' : s.state === 'next' ? '#6FE7FF' : '#B7C4FF';
+  const slotColor = (s: (typeof st.todaySlots)[number]) => s.uploaded ? '#7FD9A8' : s.state === 'overdue' || s.state === 'missing' ? '#FF8F7A' : s.state === 'next' ? 'var(--accent)' : 'var(--muted)';
   const alertIcon = alert ? (alert.kind === 'upload' || alert.kind === 'overdue' ? 'upload' : alert.kind === 'csv' ? 'csv' : alert.kind === 'toast' ? 'sparkle' : alert.kind === 'comment' ? 'bell' : alert.kind === 'mail' ? 'mail' : 'film') : 'film';
 
   return <div className="island-wrap">
@@ -123,8 +123,8 @@ function Island() {
       {/* strip around the dots */}
       {!open && !alert && <div className="isl-strip" style={{ padding: '0 14px' }}>
         <span className="small" title={au.enabled ? 'Autopilot is running' : 'Autopilot is off'} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: problems.length ? '#FF6B5C' : au.enabled ? '#7FD9A8' : '#7C86A6', fontWeight: 700 }}><Icon name="radar" size={13} color="currentColor" />{problems.length ? problems.length : au.enabled ? 'ON' : 'off'}</span>
-        <span className="small num" style={{ color: '#B7C4FF', display: 'inline-flex', alignItems: 'center', gap: 4 }} title={rendering ? `Rendering ${gen.cid} #${gen.num}` : render ? 'Rendering' : 'Next slot'}>
-          {rendering ? <><Icon name="film" size={12} color="#B7C4FF" />{gen.cid}</> : render ? <><Icon name="film" size={12} color="#B7C4FF" />{Math.round((render.progress ?? 0) * 100)}%</> : (() => { const ns = dec.slots.find((x) => x.when.getTime() > now.getTime() && !x.taken); return ns ? <><Icon name="calendar" size={12} color="#B7C4FF" />{short(minsUntil(ns.when, now))}</> : null; })()}
+        <span className="small num" style={{ color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }} title={rendering ? `Rendering ${gen.cid} #${gen.num}` : render ? 'Rendering' : 'Next slot'}>
+          {rendering ? <><Icon name="film" size={12} color="var(--muted)" />{gen.cid}</> : render ? <><Icon name="film" size={12} color="var(--muted)" />{Math.round((render.progress ?? 0) * 100)}%</> : (() => { const ns = dec.slots.find((x) => x.when.getTime() > now.getTime() && !x.taken); return ns ? <><Icon name="calendar" size={12} color="var(--muted)" />{short(minsUntil(ns.when, now))}</> : null; })()}
         </span>
       </div>}
       {open && <div className="isl-strip">
@@ -133,7 +133,7 @@ function Island() {
       </div>}
 
       {!open && alert && <div className="pop isl-body" onClick={(e) => { if (!(e.target as HTMLElement).closest('button')) { setAlert(null); setOpen(true); } }} style={{ cursor: 'pointer', alignItems: 'center', gap: 10, padding: '0 10px 10px 12px' }}>
-        <div className="isl-ico" style={{ background: alert.kind === 'overdue' ? 'rgba(255,107,92,.18)' : 'rgba(111,231,255,.16)' }}><Icon name={alertIcon} size={16} color={alert.kind === 'overdue' ? '#FF6B5C' : '#6FE7FF'} /></div>
+        <div className="isl-ico" style={{ background: alert.kind === 'overdue' ? 'rgba(255,107,92,.18)' : 'rgba(var(--acc-rgb),.16)' }}><Icon name={alertIcon} size={16} color={alert.kind === 'overdue' ? '#FF6B5C' : 'var(--accent)'} /></div>
         <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{alert.title}</div><div className="small muted" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{alert.sub}</div></div>
         {'action' in alert && alert.action && <button className="isl-btn primary" onClick={() => runAction(alert as Alert)} title={alert.action === 'upload' ? 'Prepare upload' : alert.action === 'gen' ? 'Run Gen' : alert.action === 'csv' ? 'Import CSV' : 'Open'} aria-label="Do it">
           <Icon name={alert.action === 'upload' ? 'upload' : alert.action === 'gen' ? 'play' : alert.action === 'csv' ? 'csv' : alert.action === 'mail' ? 'mail' : 'link'} size={15} color="#1A1404" sw={2.4} />
@@ -201,7 +201,7 @@ function NeedsRow({ au, stock, problems, hot, flash }: { au: AutoState; stock: R
       {stock.pending.length > 0 && <button className="dk-btn y" onClick={async () => { await bb.autoPatch?.({ type: 'approve', nums: stock.pending.map((v) => v.num) }); flash(`${stock.pending.length} approved`); }}>Approve</button>}
     </div>
     <div className="isl-tile dk ap-card" title="Best video of the last 5 days">
-      <Icon name="sparkle" size={14} color="#6FE7FF" /><div className="ap-txt"><b>{hot ? `${hot.cid ?? 'Video'}${hot.num != null ? ` #${vn(hot.num)}` : ''}` : 'No hit now'}</b><span>{hot ? `going viral · score ${hot.score}` : 'nothing viral right now'}</span></div>
+      <Icon name="sparkle" size={14} color="var(--accent)" /><div className="ap-txt"><b>{hot ? `${hot.cid ?? 'Video'}${hot.num != null ? ` #${vn(hot.num)}` : ''}` : 'No hit now'}</b><span>{hot ? `going viral · score ${hot.score}` : 'nothing viral right now'}</span></div>
     </div>
   </div>;
 }
@@ -217,7 +217,7 @@ function GenTile({ flash }: { flash: (m: string) => void }) {
   const r = snap.render;
   const bc = b.days < 1 ? '#FF8F7A' : b.days < 2 ? '#FFC63A' : '#7FD9A8';
   return <div className="isl-tile f dk dk-gen">
-    {r ? <Ring frac={r.progress ?? 0} color="#B7C4FF" title={`Rendering ${r.video ?? ''}`}><Icon name="film" size={13} color="#B7C4FF" /><b>{Math.round((r.progress ?? 0) * 100)}%</b></Ring>
+    {r ? <Ring frac={r.progress ?? 0} color="var(--muted)" title={`Rendering ${r.video ?? ''}`}><Icon name="film" size={13} color="var(--muted)" /><b>{Math.round((r.progress ?? 0) * 100)}%</b></Ring>
       : <Ring frac={b.days / 3} color={bc} title={`Buffer: ${b.days} day(s) covered · ${b.readyCount} videos ready`}><Icon name="film" size={13} color={bc} /><b>{b.days}d</b></Ring>}
     <div className="dk-genmid">
       <div className="dk-play-row">
@@ -231,7 +231,7 @@ function GenTile({ flash }: { flash: (m: string) => void }) {
 }
 
 /* ---------- uploads: next video + slot bubbles for 3 days ---------- */
-const SC = { uploaded: '#7FD9A8', ready: '#B7C4FF', next: '#6FE7FF', missing: '#FF8F7A', overdue: '#FF8F7A', missed: 'rgba(255,255,255,.25)' } as const;
+const SC = { uploaded: '#7FD9A8', ready: 'var(--muted)', next: 'var(--accent)', missing: '#FF8F7A', overdue: '#FF8F7A', missed: 'rgba(255,255,255,.25)' } as const;
 function NextVideoTile({ flash }: { flash: (m: string) => void }) {
   const { snap, update } = React.useContext(AppCtx)!;
   const now = new Date(snap.now);

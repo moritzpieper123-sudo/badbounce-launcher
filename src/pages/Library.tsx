@@ -9,8 +9,8 @@ import { autoRatings, type AutoKey } from '../ratings';
 import type { Task, Video, PostStat } from '../types';
 
 const RATE: { key: AutoKey; label: string; icon: string; tint: string }[] = [
-  { key: 'views', label: 'Views', icon: 'play', tint: '#6FE7FF' },
-  { key: 'followers', label: 'New followers', icon: 'users', tint: '#B7C4FF' },
+  { key: 'views', label: 'Views', icon: 'play', tint: 'var(--accent)' },
+  { key: 'followers', label: 'New followers', icon: 'users', tint: 'var(--muted)' },
   { key: 'comments', label: 'Comments', icon: 'sparkle', tint: '#FF8F7A' },
   { key: 'engagement', label: 'Engagement', icon: 'sparkle', tint: '#7FD9A8' },
 ];

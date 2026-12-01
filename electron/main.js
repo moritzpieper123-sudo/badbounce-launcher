@@ -139,6 +139,7 @@ function loadState() {
   } catch { return emptyState(); }
 }
 function saveState(st) {
+  snapCache = { t: 0, v: null, key: '' };
   fs.mkdirSync(dataDir(), { recursive: true });
   const tmp = stateFile() + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(st, null, 1));
@@ -205,7 +206,14 @@ function readIndex() {
   } catch { /* no index */ }
   return map;
 }
+/* Speed (1.30.0): the Results scan reads every video folder on OneDrive, so it is cached for 30 s and the snapshot for 2 s
+   (the main window and the island both ask every 20 s). */
+let vidCache = { t: 0, v: null };
 function scanVideos() {
+  if (vidCache.v && Date.now() - vidCache.t < 30000) return vidCache.v;
+  const v = scanVideosRaw(); vidCache = { t: Date.now(), v }; return v;
+}
+function scanVideosRaw() {
   const dir = path.join(vault(), 'Results'); const out = [];
   let names = []; try { names = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name); } catch { return out; }
   const idx = readIndex();
@@ -342,10 +350,16 @@ function showMain(page) {
   mainWin.show(); mainWin.focus();
   if (page) mainWin.webContents.send('navigate', page);
 }
-function broadcast() { for (const w of [mainWin, islandWin]) if (w && !w.isDestroyed()) w.webContents.send('changed'); }
+function broadcast() { snapCache = { t: 0, v: null, key: '' }; for (const w of [mainWin, islandWin]) if (w && !w.isDestroyed()) w.webContents.send('changed'); }
 
 /* ---------- IPC ---------- */
+let snapCache = { t: 0, v: null, key: '' };
 function snapshot() {
+  const key = vault() + '|' + fullscreen;
+  if (snapCache.v && snapCache.key === key && Date.now() - snapCache.t < 2000) return snapCache.v;
+  const r = snapshotRaw(); snapCache = { t: Date.now(), v: r, key }; return r;
+}
+function snapshotRaw() {
   const v = vault();
   return { vaultPath: v, vaultOk: fs.existsSync(v), videos: scanVideos(), state: loadState(), render: renderStatus(), mail: gmail.status(), update: updater.status(), fullscreen, winFull: !!(mainWin && !mainWin.isDestroyed() && mainWin.isFullScreen()), now: new Date().toISOString() };
 }
