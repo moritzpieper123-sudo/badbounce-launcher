@@ -557,12 +557,12 @@ function deepFn() {
 let lastStatsAt = 0;
 const runStats = () => { lastStatsAt = Date.now(); statsfetch.run({ dataDir, deep: deepFn(), status: (st) => sendAll('statsStatus', st), result: (r) => sendAll('statsPosts', r) }); };
 ipcMain.handle('statsFetch', () => { runStats(); });
-/* Hourly or better (Mo 2026-11-24): every 20 min while a video is younger than 12 h (viral watch), else every 45 min. Never while a run is active. */
+/* Every 5 minutes (Mo 2026-12-07), measured from the start of the last run. Never while a run is active, never while the
+   TikTok login is missing (the run then only reads the public profile, which is cheap, so it still goes ahead). */
+const STATS_EVERY_MIN = 5;
 function statsDue() {
   if (statsfetch.isRunning()) return false;
-  let fresh = false;
-  try { fresh = (loadState().stats.posts || []).some((p) => p.postTime && Date.now() - Date.parse(p.postTime) < 12 * 3600e3); } catch { /* */ }
-  return Date.now() - lastStatsAt >= (fresh ? 20 : 45) * 60e3;
+  return Date.now() - lastStatsAt >= STATS_EVERY_MIN * 60e3;
 }
 ipcMain.on('csvShow', () => csvfetch.show());
 ipcMain.on('csvCancel', () => csvfetch.cancel((st) => sendAll('csvStatus', st)));
@@ -715,7 +715,7 @@ else {
     media.start((m) => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('media', m); }, path.join(dataDir(), 'media-log.txt'));
     app.on('before-quit', () => media.stop());
     autoBackup(); setInterval(autoBackup, 3600000);
-    setTimeout(runStats, 40e3); setInterval(() => { if (statsDue()) runStats(); }, 60e3); // live stats in the background, 20-45 min apart (hidden window)
+    setTimeout(runStats, 40e3); setInterval(() => { if (statsDue()) runStats(); }, 60e3); // live stats in the background, every 5 min (hidden window)
     // re-scan the vault every 20 s so new Gen results appear on their own
     setInterval(broadcast, 20000);
     // look for a new version in OneDrive every 5 min; install it right away while the window is hidden
