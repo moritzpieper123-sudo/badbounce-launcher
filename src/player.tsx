@@ -5,7 +5,7 @@ import { uid } from './logic';
 
 export interface Marker { id: string; t: number; note?: string }
 const fmt = (s: number) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; };
-const COLORS = ['#6FE7FF', '#B7C4FF', '#7FD9A8', '#FF8F7A', '#C9A7F5', '#5FD3E0'];
+const COLORS = ['#FFC63A', '#AAC3F0', '#7FD9A8', '#FF8F7A', '#C9A7F5', '#5FD3E0'];
 
 export function Player({ src, active, markers, onMarkers, autoPlay = true, startVolume = 1 }: { src: string; active: boolean; markers: Marker[]; onMarkers: (m: Marker[]) => void; autoPlay?: boolean; startVolume?: number }) {
   const v = useRef<HTMLVideoElement>(null);

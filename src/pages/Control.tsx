@@ -15,12 +15,12 @@ import { VARIANTS, VARIANT_LABEL, variantOn } from '../variants';
 import { armLabel, armStats } from '../dayPlan';
 import TestOverview from './TestOverview';
 
-const ST_COL: Record<string, string> = { hot: '#FF7A59', rising: 'var(--accent)', new: 'var(--muted)', ok: '#7FD9A8', weak: '#B8A2FF', flop: '#FF8F7A', winner: 'var(--accent)', failing: '#FF8F7A' };
+const ST_COL: Record<string, string> = { hot: '#FF7A59', rising: '#FFC63A', new: '#AAC3F0', ok: '#7FD9A8', weak: '#B8A2FF', flop: '#FF8F7A', winner: '#FFC63A', failing: '#FF8F7A' };
 const ST_TXT: Record<string, string> = { hot: 'HOT', rising: 'RISING', new: 'NEW', ok: 'OK', weak: 'WEAK', flop: 'FLOP', winner: 'WINNER', failing: 'FAILING' };
 const cidColor = (cid: string | null) => kColor(cid ? parseInt(cid.slice(1), 10) : null);
 const ago = (iso: string) => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 
-const Badge = ({ s }: { s: string }) => <span className="cr-badge" style={{ ['--bc' as string]: ST_COL[s] ?? 'var(--muted)' }}>{ST_TXT[s] ?? s}</span>;
+const Badge = ({ s }: { s: string }) => <span className="cr-badge" style={{ ['--bc' as string]: ST_COL[s] ?? '#AAC3F0' }}>{ST_TXT[s] ?? s}</span>;
 const Ring = ({ v, color }: { v: number; color: string }) => <div className="cr-ring" style={{ background: `conic-gradient(${color} ${v * 3.6}deg, rgba(var(--wrgb),.1) 0)` }}><span>{v}</span></div>;
 
 export default function Control() {

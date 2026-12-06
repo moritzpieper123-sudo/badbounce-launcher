@@ -52,8 +52,8 @@ export function AutopilotTile({ d, go }: { d: HomeData; go: (p: string) => void 
 export function GoalsCard({ d }: { d: HomeData }) {
   const f = d.k.followers ?? 0, v = d.k.hasData ? d.k.views30 : 0;
   const rows: [string, string, number, string][] = [
-    ['Followers', `${fmtNum(f)} / 10K`, f / 10000, 'var(--muted)'],
-    ['Views · 30 days', `${fmtNum(v)} / 100K`, v / 100000, 'var(--accent)'],
+    ['Followers', `${fmtNum(f)} / 10K`, f / 10000, '#AAC3F0'],
+    ['Views · 30 days', `${fmtNum(v)} / 100K`, v / 100000, '#FFC63A'],
     ['Posted today', `${d.today.uploaded} / ${d.today.total}`, d.today.total ? d.today.uploaded / d.today.total : 0, '#7FD9A8'],
   ];
   return <div className="glass card v2-card">
@@ -96,7 +96,7 @@ export function ReadyCard({ d, go }: { d: HomeData; go: (p: string) => void }) {
 }
 
 export function FeedCard({ d }: { d: HomeData }) {
-  const col: Record<string, string> = { plan: 'var(--st-info)', render: 'var(--st-warn)', upload: 'var(--st-ok)', info: 'var(--dim)', warn: 'var(--st-bad)' };
+  const col: Record<string, string> = { plan: 'var(--st-info)', render: 'var(--st-warn)', upload: 'var(--st-ok)', info: '#96AFDC', warn: 'var(--st-bad)' };
   return <div className="glass card v2-card">
     <div className="v2-h"><span className="v2-ico violet"><Icon name="bolt" size={15} /></span><h2>Autopilot log</h2></div>
     {d.log.length ? <div className="v2-feed">{d.log.map((l, i) => <div key={i}><i style={{ background: col[l.kind] ?? 'var(--st-info)' }} /><time>{new Date(l.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time><span>{l.text}</span></div>)}</div>

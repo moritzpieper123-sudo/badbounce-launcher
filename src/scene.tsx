@@ -7,13 +7,13 @@ import { sunTimes, useTheme } from './theme';
 // [top, bottom, blob 1, blob 2, blob 3]
 type Pal = string[];
 const P: Record<string, Pal> = {
-  night: ['#050614', '#0A0B2A', '#3B1F9A', '#0E6FA8', '#8A2A84'],
-  dawn: ['#241A5E', '#FF8FB0', '#FF6FA3', '#7C5CFF', '#FFD1A3'],
-  morning: ['#4F6CFF', '#BDE9FF', '#7FD8FF', '#C9B6FF', '#FFC9E6'],
-  day: ['#2E6BFF', '#9FE6FF', '#5FD0FF', '#B49CFF', '#6FF2D0'],
-  golden: ['#4A5FD6', '#FFC1D6', '#FF9CC0', '#8F7BFF', '#FFD7A8'],
-  sunset: ['#2A1B72', '#FF5FA8', '#FF4F8B', '#FF9A5C', '#7A4DFF'],
-  dusk: ['#0F1038', '#5A2A86', '#4B2FD0', '#C2409A', '#1F5AA8'],
+  night: ['#060A1C', '#101833', '#1B2A6B', '#35205C', '#0D3552'],
+  dawn: ['#2A2C66', '#E8896A', '#FF8A65', '#C3549A', '#FFC37A'],
+  morning: ['#5F95DD', '#F3D6B6', '#93C2FF', '#FFD3A0', '#B4A3F0'],
+  day: ['#3A78D2', '#A6CFF3', '#69B0FF', '#B5DEFF', '#8CA4FF'],
+  golden: ['#5279C0', '#FFC98A', '#FFB466', '#FF8F7A', '#8EB2F0'],
+  sunset: ['#33296A', '#FF7448', '#FF5A5F', '#FFA64A', '#9B4DCA'],
+  dusk: ['#121941', '#683876', '#3D2C8D', '#B0487A', '#1E3C7A'],
 };
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a: string, b: string, t: number) => { const x = hex(a), y = hex(b); return `#${x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('')}`; };
@@ -42,16 +42,14 @@ export function themePalette(mode: string, theme: string, now: Date): Pal {
 /** The same palette pulled towards black: for the screen saver. */
 export function darkPalette(pal: Pal, k = 0.78): Pal { return pal.map((c) => mix(c, '#010206', k)); }
 
-/** Static icy backdrop (no animation: a moving picture behind refracting glass makes the GPU redo every filter each frame).
-    The sharp wall pattern gives the glass something to bend. Colours come from ice.css. */
 export function Background() {
-  return <div className="bg ice" aria-hidden="true">
-    <svg className="bg-wall" width="100%" height="100%" aria-hidden="true">
-      <defs><pattern id="wl-dots" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="rgba(255,255,255,.55)" /></pattern></defs>
-      <rect width="100%" height="100%" fill="url(#wl-dots)" />
-      <g fill="none" stroke="rgba(255,255,255,.5)" strokeWidth="1.6"><circle cx="22%" cy="34%" r="170" /><circle cx="22%" cy="34%" r="120" /><circle cx="22%" cy="34%" r="70" /><circle cx="80%" cy="76%" r="150" /><circle cx="80%" cy="76%" r="96" /></g>
-      <g stroke="rgba(255,255,255,.4)" strokeWidth="1.6"><line x1="0%" y1="62%" x2="100%" y2="18%" /><line x1="0%" y1="88%" x2="100%" y2="44%" /><line x1="34%" y1="0%" x2="72%" y2="100%" /></g>
-    </svg>
+  const { mode, theme } = useTheme();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const i = setInterval(() => setNow(new Date()), 60e3); return () => clearInterval(i); }, []);
+  const pal = mode === 'auto' ? skyPalette(now) : theme === 'dark' ? P.night : theme === 'medium' ? P.sunset : P.day;
+  const vars = { '--sky-top': pal[0], '--sky-bot': pal[1], '--sky-a': pal[2], '--sky-b': pal[3], '--sky-c': pal[4] } as React.CSSProperties;
+  return <div className="bg sky" aria-hidden="true" style={vars}>
+    <i className="blob a" /><i className="blob b" /><i className="blob c" />
     <i className="bg-shade" />
   </div>;
 }

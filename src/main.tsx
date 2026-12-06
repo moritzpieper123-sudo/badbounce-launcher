@@ -3,8 +3,6 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import './styles.css';
 import './redesign.css';
-import './ice.css';
-import { startLens } from './lens';
 import { useSnapshot } from './store';
 import { AppCtx } from './ctx';
 import { Background, Icon, Toast, useNow, ThemeButton } from './ui';
@@ -57,12 +55,12 @@ const PAGES = [
 ].filter((p) => !p.desktop || isDesktop);
 const PHONE_NAV = ['today', 'schedule', 'board', 'mail'];
 const Logo = ({ id }: { id: string }) => <svg className="brand" viewBox="0 0 40 40" aria-hidden="true">
-  <defs><radialGradient id={`bb-ball-${id}`} cx=".42" cy=".38" r=".6"><stop offset="0" stopColor="#fff" /><stop offset=".55" stopColor="#F4F6FF" /><stop offset="1" stopColor="var(--muted)" /></radialGradient>
+  <defs><radialGradient id={`bb-ball-${id}`} cx=".42" cy=".38" r=".6"><stop offset="0" stopColor="#fff" /><stop offset=".55" stopColor="#F4F6FF" /><stop offset="1" stopColor="#AAC3F0" /></radialGradient>
     <radialGradient id={`bb-halo-${id}`} cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#F4F6FF" stopOpacity=".55" /><stop offset="1" stopColor="#F4F6FF" stopOpacity="0" /></radialGradient></defs>
-  <rect x="1" y="1" width="38" height="38" rx="12" fill="#0E162A" stroke="var(--muted)" strokeOpacity=".45" />
+  <rect x="1" y="1" width="38" height="38" rx="12" fill="#0E162A" stroke="#AAC3F0" strokeOpacity=".45" />
   <circle cx="20" cy="17" r="11" fill={`url(#bb-halo-${id})`} />
   <circle cx="20" cy="17" r="6" fill={`url(#bb-ball-${id})`} />
-  <rect x="9" y="29" width="22" height="3" rx="1.5" fill="var(--accent)" />
+  <rect x="9" y="29" width="22" height="3" rx="1.5" fill="#FFC63A" />
 </svg>;
 
 function App() {

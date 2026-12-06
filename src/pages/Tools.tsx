@@ -17,7 +17,7 @@ export default function Tools() {
   ];
   const links = [
     { label: 'TikTok', sub: '@badb0unce', url: 'https://www.tiktok.com/@badb0unce', logo: <TikTokLogo />, glow: 'rgba(37,244,238,.25)' },
-    { label: 'Studio', sub: 'Upload', url: 'https://www.tiktok.com/tiktokstudio/upload', logo: <><TikTokLogo /><Badge color="var(--accent)"><Icon name="upload" size={11} color="#1A1404" sw={2.6} /></Badge></>, glow: 'rgba(var(--acc-rgb),.25)' },
+    { label: 'Studio', sub: 'Upload', url: 'https://www.tiktok.com/tiktokstudio/upload', logo: <><TikTokLogo /><Badge color="#FFC63A"><Icon name="upload" size={11} color="#1A1404" sw={2.6} /></Badge></>, glow: 'rgba(255,198,58,.25)' },
     { label: 'Studio', sub: 'Analytics', url: 'https://www.tiktok.com/tiktokstudio/analytics', logo: <><TikTokLogo /><Badge color="#7FD9A8"><Icon name="chart" size={11} color="#0B2016" sw={2.6} /></Badge></>, glow: 'rgba(127,217,168,.25)' },
     { label: 'Claude', sub: 'Project', url: snap.state.settings.projectUrl, logo: <ClaudeLogo />, glow: 'rgba(217,119,87,.3)' },
     { label: 'Gemini', sub: 'Chat', url: 'https://gemini.google.com/app', logo: <GeminiLogo />, glow: 'rgba(155,114,203,.3)' },

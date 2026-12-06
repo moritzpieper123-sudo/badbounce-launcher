@@ -8,8 +8,8 @@ import { useTaskDrag } from '../taskDrag';
 import type { Col, Task } from '../types';
 
 const COLS: { key: Col; name: string; dot: string }[] = [
-  { key: 'todo', name: 'To do', dot: 'var(--muted)' },
-  { key: 'prog', name: 'In progress', dot: 'var(--accent)' },
+  { key: 'todo', name: 'To do', dot: '#AAC3F0' },
+  { key: 'prog', name: 'In progress', dot: '#FFC63A' },
   { key: 'done', name: 'Done', dot: '#7FD9A8' },
 ];
 

@@ -6,14 +6,10 @@ import { SyncCard } from '../cloud/SyncCard';
 import type { Settings as S } from '../types';
 import { sfxOn, setSfx, sfxTheme, setSfxTheme, SFX_THEMES, type SfxTheme } from '../sfx';
 import { MODES, setMode, sunTimes, useTheme, type Mode } from '../theme';
-import { EDGES, EDGE_LABEL, QUALITY, QUALITY_LABEL, edgeStyle, lensOn, lensQuality, setEdge, setLens, setQuality, type Edge, type Quality } from '../lens';
 
 function Appearance() {
   const { mode, theme } = useTheme();
   const [snd, setSnd] = React.useState(sfxOn());
-  const [lens, setLensS] = React.useState(lensOn());
-  const [edge, setEdgeS] = React.useState<Edge>(edgeStyle());
-  const [qual, setQualS] = React.useState<Quality>(lensQuality());
   const [sth, setSth] = React.useState<SfxTheme>(sfxTheme());
   const t = sunTimes(new Date()), f = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const shift = (d: Date, m: number) => new Date(d.getTime() + m * 60e3);
@@ -21,12 +17,7 @@ function Appearance() {
   return <div className="glass card">
     <div className="between"><h2>Appearance</h2><span className="small dim">Now: {theme === 'dark' ? 'night' : theme === 'medium' ? 'dusk' : 'day'}</span></div>
     <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{MODES.map((m) => <button key={m} className={`btn sm ${mode === m ? 'white' : ''}`} onClick={() => setMode(m)}>{label[m]}</button>)}</div>
-    <label className="row" style={{ justifyContent: 'space-between', cursor: 'pointer' }}><span><b>Glass refraction</b><div className="small dim">Panels bend the picture behind them and split the light at the edge. Turn off if the launcher feels slow.</div></span><input type="checkbox" checked={lens} onChange={(e) => { setLensS(e.target.checked); setLens(e.target.checked); }} /></label>
-    {lens && <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
-      <label className="f" style={{ flex: 1, minWidth: 160 }}>Glass edge<select className="in" value={edge} onChange={(e) => { const v = e.target.value as Edge; setEdgeS(v); setEdge(v); }}>{EDGES.map((v) => <option key={v} value={v}>{EDGE_LABEL[v]}</option>)}</select></label>
-      <label className="f" style={{ flex: 1, minWidth: 160 }}>Glass quality<select className="in" value={qual} onChange={(e) => { const v = e.target.value as Quality; setQualS(v); setQuality(v); }}>{QUALITY.map((v) => <option key={v} value={v}>{QUALITY_LABEL[v]}</option>)}</select><span className="small dim">Balanced is smoother. Light is smoothest.</span></label>
-    </div>}
-    <label className="row" style={{ justifyContent: 'space-between', cursor: 'pointer' }}><span><b>UI sounds</b><div className="small dim">Soft ticks on buttons and moving tasks, a bell for finished uploads</div></span><input type="checkbox" checked={snd} onChange={(e) => { setSnd(e.target.checked); setSfx(e.target.checked); }} style={{ width: 20, height: 20, accentColor: 'var(--accent)' }} /></label>
+    <label className="row" style={{ justifyContent: 'space-between', cursor: 'pointer' }}><span><b>UI sounds</b><div className="small dim">Soft ticks on buttons and moving tasks, a bell for finished uploads</div></span><input type="checkbox" checked={snd} onChange={(e) => { setSnd(e.target.checked); setSfx(e.target.checked); }} style={{ width: 20, height: 20, accentColor: '#FFC63A' }} /></label>
     <label className="f">Sound theme<select className="in" value={sth} onChange={(e) => { const t = e.target.value as SfxTheme; setSth(t); setSfxTheme(t); }}>{SFX_THEMES.map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}</select><span className="small dim">Plays a click, a drop and a done sound when you pick one. Library: UI SFX, CC0.</span></label>
     <div className="small muted" style={{ lineHeight: 1.6 }}>Auto follows the sun in Hamm (NRW). Today: sunrise {f(t.rise)}, sunset {f(t.set)}.<br />Dark until {f(shift(t.rise, -45))} · medium until {f(shift(t.rise, 45))} · light until {f(shift(t.set, -45))} · medium until {f(shift(t.set, 45))} · then dark.</div>
   </div>;
@@ -50,8 +41,8 @@ function ProgressScreen() {
     <div className="row" style={{ justifyContent: 'space-between' }}><span><b>Claude account</b><div className="small dim">{p.signedIn ? 'Signed in · the board updates live' : 'Not signed in · sign in with your email (Google may be blocked)'}</div></span>
       {p.signedIn ? <button className="btn sm" onClick={() => cmd('signout')}>Sign out</button> : <button className="btn primary sm" onClick={() => cmd('signin')}>Sign in</button>}</div>
     <label className="f">Show on monitor<select className="in" value={chosen} onChange={(e) => set({ display: +e.target.value })}>{p.displays.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></label>
-    <label className="row" style={{ justifyContent: 'space-between', cursor: 'pointer' }}><span><b>Open when the launcher starts</b><div className="small dim">Always starts in full screen</div></span><input type="checkbox" checked={p.autostart} onChange={(e) => set({ autostart: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--accent)' }} /></label>
-    <label className="row" style={{ justifyContent: 'space-between', cursor: 'pointer' }}><span><b>Hide the claude.ai bar</b><div className="small dim">Only the progress page fills the screen</div></span><input type="checkbox" checked={p.hideBar} onChange={(e) => set({ hideBar: e.target.checked })} style={{ width: 20, height: 20, accentColor: 'var(--accent)' }} /></label>
+    <label className="row" style={{ justifyContent: 'space-between', cursor: 'pointer' }}><span><b>Open when the launcher starts</b><div className="small dim">Always starts in full screen</div></span><input type="checkbox" checked={p.autostart} onChange={(e) => set({ autostart: e.target.checked })} style={{ width: 20, height: 20, accentColor: '#FFC63A' }} /></label>
+    <label className="row" style={{ justifyContent: 'space-between', cursor: 'pointer' }}><span><b>Hide the claude.ai bar</b><div className="small dim">Only the progress page fills the screen</div></span><input type="checkbox" checked={p.hideBar} onChange={(e) => set({ hideBar: e.target.checked })} style={{ width: 20, height: 20, accentColor: '#FFC63A' }} /></label>
     <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
       <button className="btn primary sm" onClick={() => cmd('toggle')}>{p.visible ? 'Hide' : 'Show'}</button>
       <button className="btn sm" onClick={() => cmd('full')}>{p.visible && p.full ? 'Exit full screen' : 'Full screen'}</button>
@@ -67,7 +58,7 @@ export default function Settings() {
   const s = snap.state.settings;
   const set = (p: Partial<S>) => update((st) => ({ ...st, settings: { ...st.settings, ...p } }));
   const Toggle = ({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) =>
-    <label className="row" style={{ justifyContent: 'space-between', cursor: 'pointer' }}><span><b>{label}</b>{hint && <div className="small dim">{hint}</div>}</span><input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} style={{ width: 20, height: 20, accentColor: 'var(--accent)' }} /></label>;
+    <label className="row" style={{ justifyContent: 'space-between', cursor: 'pointer' }}><span><b>{label}</b>{hint && <div className="small dim">{hint}</div>}</span><input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} style={{ width: 20, height: 20, accentColor: '#FFC63A' }} /></label>;
   return <>
     <Header title="Settings" sub={isDesktop ? `Vault: ${snap.vaultPath}` : 'Shared with the PC launcher'} />
     <section className="grid g-auto">
