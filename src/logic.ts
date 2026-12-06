@@ -335,14 +335,18 @@ function parseDate(s: string | undefined, year: number): string | undefined {
   if (!s) return undefined; const t = s.trim();
   let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;
   m = t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})/); if (m) { const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return `${y}-${pad(+m[2])}-${pad(+m[1])}`; }
-  const mi = MONTHS.findIndex((mo) => t.toLowerCase().includes(mo.slice(0, 3).toLowerCase()));
+  // Month names: English and German (TikTok Studio follows the account language; the old English-only match dropped every
+  // Dezember / März / Mai / Oktober row, so the daily numbers froze on 30 Nov 2026)
+  const low = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const MON: [RegExp, number][] = [[/jan/, 1], [/feb/, 2], [/mar|mrz/, 3], [/apr/, 4], [/\bmai\b|\bmay\b/, 5], [/jun/, 6], [/jul/, 7], [/aug/, 8], [/sep/, 9], [/okt|oct/, 10], [/nov/, 11], [/dez|dec/, 12]];
+  const mi = MON.findIndex(([re]) => re.test(low));
   const dm = t.match(/(\d{1,2})/);
   if (mi >= 0 && dm) { const ym = t.match(/(\d{4})/); return `${ym ? ym[1] : year}-${pad(mi + 1)}-${pad(+dm[1])}`; }
   return undefined;
 }
 const findCol = (h: string[], ...keys: string[]) => h.findIndex((x) => keys.some((k) => x.includes(k)));
 
-export interface CsvResult { kind: 'days' | 'posts' | 'followers' | 'unknown'; days: DayStat[]; posts: PostStat[]; found: string[]; rows: number; }
+export interface CsvResult { kind: 'days' | 'posts' | 'followers' | 'unknown'; days: DayStat[]; posts: PostStat[]; found: string[]; rows: number; skipped?: number; last?: string; }
 export function parseTikTokCsv(text: string, year = new Date().getFullYear()): CsvResult {
   const rows = splitCsv(text);
   if (rows.length < 2) return { kind: 'unknown', days: [], posts: [], found: [], rows: 0 };
@@ -368,9 +372,9 @@ export function parseTikTokCsv(text: string, year = new Date().getFullYear()): C
     return { kind: 'posts', days: [], posts, found, rows: posts.length };
   }
   if (iDate >= 0) {
-    const days: DayStat[] = [];
+    const days: DayStat[] = []; let skipped = 0;
     for (const r of body) {
-      const date = parseDate(r[iDate], year); if (!date) continue;
+      const date = parseDate(r[iDate], year); if (!date) { skipped++; continue; }
       const d: DayStat = { date };
       if (iViews >= 0) d.views = num(r[iViews]);
       if (iLikes >= 0) d.likes = num(r[iLikes]);
@@ -381,7 +385,7 @@ export function parseTikTokCsv(text: string, year = new Date().getFullYear()): C
       if (iNewF >= 0) d.newFollowers = num(r[iNewF]);
       days.push(d);
     }
-    return { kind: iFol >= 0 && iViews < 0 ? 'followers' : 'days', days, posts: [], found, rows: days.length };
+    return { kind: iFol >= 0 && iViews < 0 ? 'followers' : 'days', days, posts: [], found, rows: days.length, skipped, last: days.map((d) => d.date).sort().pop() };
   }
   return { kind: 'unknown', days: [], posts: [], found: rows[0], rows: body.length };
 }

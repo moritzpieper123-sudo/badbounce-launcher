@@ -17,6 +17,7 @@ export async function importCsvTexts(files: { name: string; text: string }[], up
   const top = celebrate[celebrate.length - 1];
   if (top) bb.islandToast(`${fmtNum(top)} followers!`, 'Milestone reached');
   const rows = res.reduce((s, r) => s + r.rows, 0);
-  toast(rows ? `Imported ${rows} rows from ${res.length} file${res.length > 1 ? 's' : ''}` : 'The CSV had no rows I could read');
+  const skipped = res.reduce((a, r) => a + (r.skipped || 0), 0), last = res.map((r) => r.last).filter(Boolean).sort().pop();
+  toast(rows ? `Imported ${rows} rows from ${res.length} file${res.length > 1 ? 's' : ''}${last ? `, newest day ${last}` : ''}${skipped ? `. ${skipped} rows had a date I could not read` : ''}` : 'The CSV had no rows I could read');
   return res;
 }
