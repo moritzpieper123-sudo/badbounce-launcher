@@ -323,3 +323,10 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-rate-row { grid-template-columns: 16px 1fr 18px 3.4em; }
 .v2-raw { font-size: 11px; opacity: .7; min-width: 3.2em; text-align: right; }
 .v2-raw-line { margin-top: 6px; line-height: 1.4; }
+
+/* Schedule: skip a slot / restore it */
+.v2-sl-act { display: inline-flex; align-items: center; gap: 6px; }
+.v2-sl-skip { border: 0; background: rgba(var(--wrgb), .1); color: var(--muted); font: 600 11px var(--font); padding: 3px 8px; border-radius: 999px; cursor: pointer; }
+.v2-sl-skip:hover { background: rgba(var(--wrgb), .22); color: var(--text); }
+.v2-sl-undo { align-self: flex-start; border: 1px dashed rgba(var(--wrgb), .3); background: transparent; color: var(--muted); font: 500 11.5px var(--font); padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.v2-sl-undo:hover { color: var(--text); border-color: rgba(var(--wrgb), .55); }
