@@ -4,10 +4,9 @@ import type { AppState, PostStat, Snapshot, Video } from './types';
 import { matchPosts, normLink } from './logic';
 
 /* ---------- concepts ---------- */
-export const CIDS = ['K1', 'K2', 'K3', 'K4', 'K5a', 'K5b', 'K5c', 'K6a', 'K6b', 'K7a', 'K7b', 'K8', 'K9', 'K10', 'K11'] as const;
+export const CIDS = ['K1', 'K4', 'K5a', 'K5c', 'K6a', 'K10'] as const;   // Launcher V2: the six kept concepts (V1-V6)
 export const CID_NAME: Record<string, string> = {
-  K1: 'Crush & multiply', K2: 'Edge increase', K3: 'Meme drop', K4: 'Ball escape', K5a: 'Line battle', K5b: 'Battle box', K5c: 'Column break',
-  K6a: 'Math damage', K6b: 'Boss fight', K7a: 'Shape filler · pulse', K7b: 'Shape filler · layers', K8: 'Spiral roll', K9: 'Sheet drop', K10: 'Gamble crush', K11: 'Paint conquer',
+  K1: 'V1 Crusher', K4: 'V2 Escape', K5a: 'V3 Flag Wars', K5c: 'V4 Column Break', K6a: 'V5 Math Duel', K10: 'V6 Jackpot',
 };
 const OLD_SUB: Record<number, string> = { 5: 'K5a', 6: 'K6a', 7: 'K7a' };
 /** Concept id of a video (Notes text wins, else the Konzept number). */
@@ -19,7 +18,7 @@ export function cidOf(v: Pick<Video, 'cid' | 'konzept'> | null | undefined): str
 }
 
 /** Concepts the launcher can render without Claude (recipes in electron/generator.js). Others need a Gen round. */
-export const AUTO_GEN = new Set(['K6b', 'K9']);
+export const AUTO_GEN = new Set<string>();
 export const RENDER_LEAD_MIN = 75;   // a render should be finished this long before its slot (Claude needs time)
 
 /* ---------- tuning ---------- */
@@ -34,7 +33,7 @@ const CHECK_H = [1, 3, 6, 12, 24];    // age checkpoints for the view velocity
 export interface AutoAlert { id: string; kind: 'stats' | 'upload' | 'gen' | 'stock' | 'studio' | 'hot' | 'info'; title: string; sub: string; at: string; last: string; count: number; resolved?: boolean; read?: boolean }
 export interface GenJob { id: string; cid: string; num: number; state: 'queued' | 'running' | 'done' | 'error'; at: string; msg?: string; reason: string; deadline?: string; endedAt?: string; first?: boolean; variant?: 'job' | 'cat' }
 export interface LogEntry { t: string; kind: 'plan' | 'render' | 'upload' | 'info' | 'warn'; text: string }
-export interface DayPlan { date: string; at: string; items: { slotIso: string; cid: string; variant?: 'job' | 'cat'; kind: 'test' | 'best'; reason: string; num: number }[]; got?: number[]; missingAlerted?: boolean }
+export interface DayPlan { date: string; at: string; items: { slotIso: string; cid: string; variant?: 'job' | 'cat'; kind: 'mix' | 'hit' | 'test' | 'best'; reason: string; num: number }[]; got?: number[]; missingAlerted?: boolean }
 export interface AutoState {
   log?: LogEntry[];                         // what the autopilot did and why (newest last)
   enabled: boolean;
@@ -51,7 +50,7 @@ export interface AutoState {
   cloud?: boolean;                          // renders happen in the cloud (default on): the launcher plans tomorrow's 5 videos each evening, the cloud tasks render, the launcher downloads
   plans?: Record<string, DayPlan>;           // every planned day by date (two days ahead)
   dayPlan?: DayPlan;                         // the newest plan
-  _old?: { date: string; at: string; items: { slotIso: string; cid: string; variant?: 'job' | 'cat'; kind: 'test' | 'best'; reason: string; num: number }[]; got?: number[]; missingAlerted?: boolean };
+  _old?: { date: string; at: string; items: { slotIso: string; cid: string; variant?: 'job' | 'cat'; kind: 'mix' | 'hit' | 'test' | 'best'; reason: string; num: number }[]; got?: number[]; missingAlerted?: boolean };
 }
 export const DEFAULT_AUTO: AutoState = { enabled: false, approvals: {}, genJobs: [], alerts: [] };
 export const autoOf = (st: AppState): AutoState => ({ ...DEFAULT_AUTO, ...(st.auto || {}) });

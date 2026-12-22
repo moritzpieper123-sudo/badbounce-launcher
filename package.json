@@ -1,6 +1,6 @@
 {
-  "name": "badbounce-launcher",
-  "version": "1.0.0",
+  "name": "badbounce-launcher-v2",
+  "version": "2.0.0",
   "description": "",
   "main": "electron/main.js",
   "scripts": {

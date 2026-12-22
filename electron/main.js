@@ -17,6 +17,9 @@ const generator = require('./generator');
 const checks = require('./checks');
 
 const DEFAULT_SETTINGS = { day1: '2026-11-11', quietFrom: 22, quietTo: 8, islandEnabled: true, quietEnabled: true, dnd: false, dndFullscreen: true, commentReminderMin: 20, projectUrl: 'https://claude.ai/code/project/chan_01RphMgk3koQT52rqVy41WMd', autostart: true, csvWeekday: 0 };
+// Launcher V2 is its own application: own app name (own AppData folder, own single-instance lock) and own data folder in the vault.
+app.setName('Badbounce Launcher V2');
+if (process.platform === 'win32') app.setAppUserModelId('com.badbounce.launcher.v2');
 const HIDDEN = process.argv.includes('--hidden');
 const DEV_URL = process.env.BB_DEV_URL; // e.g. http://localhost:5173 during development
 
@@ -38,7 +41,16 @@ function guessVault() {
   return cands.find((c) => fs.existsSync(c)) || cands[cands.length - 1];
 }
 const vault = () => process.env.BB_VAULT || readCfg().vaultPath || guessVault();
-const dataDir = () => path.join(vault(), '.claude-workspace', 'launcher-data');
+const dataDir = () => path.join(vault(), '.claude-workspace', 'launcher-data-v2');
+/* First start of V2: copy (never move) state.json and day-plan.json from the old launcher's folder, so history and the plan carry over and the old launcher stays untouched. */
+function seedFromOld() {
+  try {
+    const nu = dataDir(), old = path.join(vault(), '.claude-workspace', 'launcher-data');
+    if (fs.existsSync(path.join(nu, 'state.json')) || !fs.existsSync(path.join(old, 'state.json'))) return;
+    fs.mkdirSync(nu, { recursive: true });
+    for (const f of ['state.json', 'day-plan.json']) if (fs.existsSync(path.join(old, f))) fs.copyFileSync(path.join(old, f), path.join(nu, f));
+  } catch { /* start empty */ }
+}
 const stateFile = () => path.join(dataDir(), 'state.json');
 
 /* ---------- state ---------- */
@@ -301,7 +313,7 @@ function load(win, page) {
   else win.loadFile(path.join(__dirname, '..', 'dist', `${page}.html`));
 }
 function createMain(show) {
-  mainWin = new BrowserWindow({ width: 1400, height: 920, minWidth: 900, minHeight: 600, show: false, frame: false, backgroundColor: '#0B1124', title: 'Badbounce Launcher', icon: iconPath(), autoHideMenuBar: true,
+  mainWin = new BrowserWindow({ width: 1400, height: 920, minWidth: 900, minHeight: 600, show: false, frame: false, backgroundColor: '#0B1124', title: 'Badbounce Launcher V2', icon: iconPath(), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, backgroundThrottling: false } });
   mainWin.setMenuBarVisibility(false);
   load(mainWin, 'index');
@@ -365,6 +377,11 @@ function scanFinals() {
     for (const e of ents) { const f = path.join(d, e.name);
       if (e.isDirectory()) { if (depth < 3) walkOld(f, depth + 1); continue; }
       const m = e.name.match(/^(.+?) Final video\.mp4$/i); if (m) add(m[1], d, f, `${m[1]} Final thumbnail.png`, `${m[1]} Final description.txt`); } };
+  // Launcher V2 layout (renamed 2026-12-22): Konzepte/V<n> <Name>/Final/V<n> video.mp4 | V<n> thumbnail.png | V<n> description.txt. The concept id stays the old internal one (V1=K1, V2=K4, V3=K5a, V4=K5c, V5=K6a, V6=K10).
+  const V2K = { V1: 'K1', V2: 'K4', V3: 'K5a', V4: 'K5c', V5: 'K6a', V6: 'K10' };
+  let vs = []; try { vs = fs.readdirSync(root).filter((k) => /^V\d /.test(k)); } catch { /* none */ }
+  for (const k of vs) { const d = path.join(root, k, 'Final'); let ents = []; try { ents = fs.readdirSync(d); } catch { /* none */ }
+    for (const n of ents) { const m = n.match(/^(V\d) video\.mp4$/i); if (m && V2K[m[1].toUpperCase()]) add(V2K[m[1].toUpperCase()], d, path.join(d, n), `${m[1]} thumbnail.png`, `${m[1]} description.txt`); } }
   let ks = []; try { ks = fs.readdirSync(root).filter((k) => /^Konzept \d+$/.test(k)); } catch { return out; }
   for (const k of ks) { const d = path.join(root, k, 'Final'); let ents = []; try { ents = fs.readdirSync(d); } catch { /* none */ }
     for (const n of ents) { const m = n.match(/^(K\d+[a-z]?) video\.mp4$/i); if (m) add(m[1], d, path.join(d, n), `${m[1]} thumbnail.png`, `${m[1]} description.txt`); } }
@@ -430,9 +447,7 @@ ipcMain.handle('librariesRebuild', () => { rebuildLibraries(true); return libSta
    (finds new files, best song section, pack checks); the launcher runs it every 10 min and when a file arrives, and reads the result. */
 const INBOX_LOW = 2; // warn when only 1 video (or none) can still be made: 1 song, or 1 complete pack (8 memes + merge sound)
 const INBOX_CATS = [
-  { id: 'K2', sub: 'Songs', kind: 'song', title: 'Edge increase: songs' },
-  { id: 'K4', sub: 'Songs', kind: 'song', title: 'Ball escape: songs' },
-  { id: 'K3', sub: 'Packs', kind: 'pack', title: 'Meme drop: meme packs (8 stages + merge sound)' },
+  { id: 'K4', sub: 'Songs', kind: 'song', title: 'V2 Escape: songs' },
 ];
 let inboxProc = null, inboxAgain = false, inboxTimer = null, inboxWatch = null;
 function inboxRoot() { return path.join(vault(), 'Inbox'); }
@@ -528,19 +543,9 @@ function restartWithUpdate(hidden) {
 ipcMain.handle('applyUpdate', () => restartWithUpdate(false));
 const allWins = () => BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w !== islandWin);
 const sendAll = (ch, ...a) => { for (const w of allWins()) w.webContents.send(ch, ...a); };
-/* vault graph (Obsidian view) */
-let graphWatched = '';
-ipcMain.handle('vaultGraph', () => { const v = vault(); if (graphWatched !== v) { graphWatched = v; graph.watch(v, () => sendAll('graphChanged')); } return graph.build(v); });
+
 ipcMain.handle('noteText', (_e, id) => graph.noteText(vault(), String(id)));
 ipcMain.handle('openNote', async (_e, id) => { const abs = path.resolve(vault(), String(id)); if (!abs.startsWith(path.resolve(vault()))) return; try { await shell.openExternal('obsidian://open?path=' + encodeURIComponent(abs)); } catch { shell.openPath(abs); } });
-let graphWin = null;
-ipcMain.on('openGraphWindow', () => {
-  if (graphWin && !graphWin.isDestroyed()) { graphWin.show(); graphWin.focus(); return; }
-  graphWin = new BrowserWindow({ width: 1200, height: 820, minWidth: 600, minHeight: 400, backgroundColor: '#04050A', title: 'Vault graph · Badbounce', icon: iconPath(), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false } });
-  if (DEV_URL) graphWin.loadURL(`${DEV_URL}/index.html#vault-solo`); else graphWin.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { hash: 'vault-solo' });
-  graphWin.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
-  graphWin.on('closed', () => { graphWin = null; });
-});
 /* background TikTok CSV fetch */
 ipcMain.handle('csvFetch', () => csvfetch.start({ status: (st) => sendAll('csvStatus', st), files: (f) => sendAll('csvFiles', f) }));
 /* Studio pages are only opened for fresh videos (<= 72 h) and for a few that never got their numbers: keeps each run short, so we can pull often */
@@ -672,6 +677,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 else {
   app.on('second-instance', () => showMain());
   app.whenReady().then(() => {
+    seedFromOld();
     app.setAppUserModelId(AUMID);
     fixShortcuts();
     if (restartWithUpdate(HIDDEN)) return;
@@ -699,7 +705,7 @@ else {
     ipcMain.on('themeMode', (_e, m) => progress.setTheme(String(m)));
     try {
       tray = new Tray(nativeImage.createFromPath(iconPath()).resize({ width: 16, height: 16 }));
-      tray.setToolTip('Badbounce Launcher');
+      tray.setToolTip('Badbounce Launcher V2');
       tray.setContextMenu(Menu.buildFromTemplate([
         { label: 'Open launcher', click: () => showMain() },
         { label: 'Show / hide island', click: () => { if (islandWin.isVisible()) islandWin.hide(); else islandWin.showInactive(); } },

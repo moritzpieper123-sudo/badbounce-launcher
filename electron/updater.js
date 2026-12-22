@@ -1,5 +1,5 @@
 /* Self-updater: new versions arrive through OneDrive.
-   Claude drops  <vault>/.claude-workspace/launcher/update/update.json  ({ "version": "1.8.0" })
+   Claude drops  <vault>/.claude-workspace/launcher-v2/update/update.json  ({ "version": "1.8.0" })
    and app-update.zip (dist/, electron/, package.json). When the version is newer than the
    installed one, the files are unpacked over the app folder and the launcher restarts. */
 const { app } = require('electron');
@@ -16,7 +16,7 @@ let status = { current: current(), ready: null, error: null };
 function check(vault) {
   status.current = current();
   try {
-    const dir = path.join(vault, '.claude-workspace', 'launcher', 'update');
+    const dir = path.join(vault, '.claude-workspace', 'launcher-v2', 'update');
     const v = JSON.parse(fs.readFileSync(path.join(dir, 'update.json'), 'utf8')).version;
     status.ready = v && newer(String(v), status.current) && fs.existsSync(path.join(dir, 'app-update.zip')) ? String(v) : null;
   } catch { status.ready = null; }
@@ -26,7 +26,7 @@ function check(vault) {
 /** Unpacks the update over the app folder. Returns true when a restart is needed. */
 function apply(vault) {
   if (!check(vault).ready || app.isPackaged === false && !process.env.BB_UPDATE_TEST) return false;
-  const zip = path.join(vault, '.claude-workspace', 'launcher', 'update', 'app-update.zip');
+  const zip = path.join(vault, '.claude-workspace', 'launcher-v2', 'update', 'app-update.zip');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bb-upd-'));
   try {
     const win = process.platform === 'win32';

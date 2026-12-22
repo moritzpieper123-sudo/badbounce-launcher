@@ -25,7 +25,7 @@ export function briefing(snap: Snapshot, now: Date): { title: string; lines: str
   } else lines.push(`No day plan is active. ${h >= 22 ? 'The plan for tomorrow is made when the autopilot runs.' : 'Tomorrow\'s plan is made from 22:00.'}`);
   // tests
   const arms = armStats(snap, now), open = arms.filter((a) => a.verdict === 'testing').length, drop = arms.filter((a) => a.verdict === 'drop').length, win = arms.filter((a) => a.verdict === 'winner');
-  lines.push(`Testing: ${open} of ${arms.length} arms still collecting posts${drop ? `, ${drop} dropped` : ''}${win.length ? `, winners: ${win.slice(0, 3).map((w) => w.key.replace('|plain', '').replace('|', ' ')).join(', ')}` : ''}.`);
+  lines.push(`Arms: ${arms.length}${drop ? `, ${drop} weak` : ''}${win.length ? `, winners: ${win.slice(0, 3).map((w) => w.key.replace('|plain', '').replace('|', ' ')).join(', ')}` : ''}.`);
   // alerts
   const al = au.alerts.filter((a) => !a.resolved && a.kind !== 'hot');
   lines.push(!au.enabled ? 'The autopilot is switched off, Sir.' : al.length ? `${al.length} item${al.length > 1 ? 's need' : ' needs'} your attention: ${al.slice(0, 3).map((a) => a.title).join('; ')}.` : 'The autopilot is running and nothing needs your attention.');
@@ -44,7 +44,7 @@ export function reportChips(snap: Snapshot, now: Date): ReportChip[] {
     out.push({ id: 'render', icon: 'film', tone: got >= p.items.length ? 'ok' : 'warn', value: `${got}/${p.items.length}`, label: p.date === today ? 'videos today' : 'videos tomorrow', go: 'control' });
   } else out.push({ id: 'render', icon: 'film', tone: 'info', value: '–', label: h22(now) ? 'plan comes 22:00' : 'no plan yet', go: 'control' });
   const arms = armStats(snap, now), open = arms.filter((a) => a.verdict === 'testing').length, win = arms.filter((a) => a.verdict === 'winner').length, drop = arms.filter((a) => a.verdict === 'drop').length;
-  out.push({ id: 'tests', icon: 'target', tone: win ? 'ok' : 'info', value: `${open}`, label: `testing${win ? ` · ${win} won` : ''}${drop ? ` · ${drop} dropped` : ''}`, go: 'control' });
+  out.push({ id: 'tests', icon: 'target', tone: win ? 'ok' : 'info', value: `${arms.length}`, label: `arms${win ? ` · ${win} winning` : ''}${drop ? ` · ${drop} weak` : ''}`, go: 'control' });
   const al = au.alerts.filter((a) => !a.resolved && a.kind !== 'hot');
   out.push({ id: 'alerts', icon: al.length ? 'bell' : 'check', tone: !au.enabled ? 'warn' : al.length ? 'bad' : 'ok', value: !au.enabled ? 'Off' : al.length ? String(al.length) : 'OK', label: !au.enabled ? 'autopilot' : al.length ? `need${al.length > 1 ? '' : 's'} you` : 'nothing needs you', go: 'control' });
   return out;

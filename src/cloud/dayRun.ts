@@ -47,7 +47,7 @@ export async function dayTick(c: Ctx) {
       done.add(date);
       reserve = Math.max(0, reserve - openSlots(snap, now, d).length);   // the reserve was used up by this day
       await c.patch((a) => ({ ...a, plans: { ...(a.plans ?? {}), [date]: plan }, dayPlan: plan }));
-      c.note(`The ${items.length} video${items.length === 1 ? '' : 's'} for ${date} ${items.length === 1 ? 'is' : 'are'} planned (${r.tests} test, ${items.length - r.tests} best guess): ${items.map((i) => `#${i.num} ${i.cid}${i.variant ? '/' + i.variant : ''}`).join(', ')}.`, 'plan');
+      c.note(`The ${items.length} video${items.length === 1 ? '' : 's'} for ${date} ${items.length === 1 ? 'is' : 'are'} planned (${items.length - r.hits} mix, ${r.hits} hit): ${items.map((i) => `#${i.num} ${i.cid}${i.variant ? '/' + i.variant : ''}`).join(', ')}.`, 'plan');
     } finally { planning = false; }
     return;   // one plan per tick
   }

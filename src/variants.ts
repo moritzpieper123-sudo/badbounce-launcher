@@ -10,7 +10,7 @@ export const VARIANTS: { id: VariantId; label: string; sub: string }[] = [
 ];
 export const VARIANT_LABEL: Record<string, string> = { job: 'Job form', cat: 'Leopard' };
 /** Concepts that may get a variant (Mo's list: K1, K5, K6a, K7a, K7b, K8, K9, K10; K5 = all three K5 modes). Add a concept id here to allow it. */
-export const VARIANT_CIDS = new Set(['K1', 'K5a', 'K5b', 'K5c', 'K6a', 'K7a', 'K7b', 'K8', 'K9', 'K10']);
+export const VARIANT_CIDS = new Set(['K1', 'K6a', 'K10'])   // Mo 2026-12-22: job form / leopard stay on V1, V5, V6 only;
 export const variantOn = (au: AutoState, v: VariantId) => au.variants?.[v] !== false;   // both on by default
 
 /** Which variant (or none) the next video of `cid` gets.

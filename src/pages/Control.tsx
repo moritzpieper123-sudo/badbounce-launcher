@@ -13,7 +13,6 @@ import { AUTO_GEN, CID_NAME, autoOf, cidOf, stockOf, type AutoState, type Concep
 import { decide } from '../autoDecide';
 import { VARIANTS, VARIANT_LABEL, variantOn } from '../variants';
 import { armLabel, armStats } from '../dayPlan';
-import TestOverview from './TestOverview';
 
 const ST_COL: Record<string, string> = { hot: '#FF7A59', rising: '#FFC63A', new: '#AAC3F0', ok: '#7FD9A8', weak: '#B8A2FF', flop: '#FF8F7A', winner: '#FFC63A', failing: '#FF8F7A' };
 const ST_TXT: Record<string, string> = { hot: 'HOT', rising: 'RISING', new: 'NEW', ok: 'OK', weak: 'WEAK', flop: 'FLOP', winner: 'WINNER', failing: 'FAILING' };
@@ -103,12 +102,11 @@ export default function Control() {
 
     {planList.map((tomorrow) => <section key={tomorrow.date} className="glass card v2-card">
       <div className="v2-h"><span className="v2-ico info"><Icon name="calendar" size={15} /></span><h2>{tomorrow.date === ymd(now) ? 'Today' : tomorrow.date === ymd(new Date(now.getTime() + 864e5)) ? 'Tomorrow' : tomorrow.date}</h2><span className="sp" /><span className="v2-pill">{tomorrow.items.filter((i) => snap.videos.some((v) => v.num === i.num && v.hasVideo)).length}/{tomorrow.items.length} delivered</span></div>
-      {tomorrow.items.map((i) => { const got = snap.videos.some((v) => v.num === i.num && v.hasVideo); return <div key={i.num} className="cr-alert"><div><b>{hm(new Date(i.slotIso))}</b> · #{i.num} <span style={{ color: cidColor(i.cid) }}>{armLabel(`${i.cid}|${i.variant ?? 'plain'}`)}</span> <span className="chip">{i.kind === 'test' ? 'test' : 'best guess'}</span><div className="small dim">{i.reason}</div></div><span className="small" style={{ color: got ? 'var(--green)' : 'var(--dim)' }}>{got ? 'delivered' : 'rendering'}</span></div>; })}
+      {tomorrow.items.map((i) => { const got = snap.videos.some((v) => v.num === i.num && v.hasVideo); return <div key={i.num} className="cr-alert"><div><b>{hm(new Date(i.slotIso))}</b> · #{i.num} <span style={{ color: cidColor(i.cid) }}>{armLabel(`${i.cid}|${i.variant ?? 'plain'}`)}</span> <span className="chip">{i.kind === 'hit' || i.kind === 'best' ? 'HIT' : 'MIX'}</span><div className="small dim">{i.reason}</div></div><span className="small" style={{ color: got ? 'var(--green)' : 'var(--dim)' }}>{got ? 'delivered' : 'rendering'}</span></div>; })}
     </section>)}
 
     <section className="glass card v2-card">
-      <div className="v2-h"><span className="v2-ico violet"><Icon name="target" size={15} /></span><h2>Test board</h2></div>
-      <TestOverview snap={snap} now={now} />
+      <div className="v2-h"><span className="v2-ico violet"><Icon name="target" size={15} /></span><h2>Performance by concept and variant</h2></div>
     </section>
 
     <section className="glass card v2-card">
