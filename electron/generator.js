@@ -68,8 +68,11 @@ function usedNumbers(vault, cid, key) {
 function finalDescription(vault, cid) {
   const root = path.join(vault, 'Konzepte');
   for (const k of safeLs(root)) {
-    const f = path.join(root, k, 'Final', `${cid} description.txt`);
-    try { const t = fs.readFileSync(f, 'utf8').trim(); if (t) return t; } catch { /* */ }
+    const vn = { K1: 'V1', K4: 'V2', K5a: 'V3', K5c: 'V4', K6a: 'V5', K10: 'V6' }[cid];
+    for (const nm of [`${cid} description.txt`, vn && `${vn} description.txt`]) {
+      if (!nm) continue;
+      try { const t = fs.readFileSync(path.join(root, k, 'Final', nm), 'utf8').trim(); if (t) return t; } catch { /* */ }
+    }
   }
   return '';
 }
@@ -115,7 +118,7 @@ function claudePrompt(cid, num, reason, deadline, variant) {
   return [
     `You are the Badbounce video producer. Make ONE new video now: concept ${cid} (Konzept ${k}), video number #${num}. Reason: ${reason}.${deadline ? ` It must be finished before ${deadline}.` : ''}`,
     `Do the normal Gen process without asking questions (nobody is watching; decide yourself):`,
-    `- Read Konzepte\\Konzept ${k}\\*.md (the section "Standard rules" / "Final rules") and Engine\\${cid}\\README.md + report.md. Use only that Konzept's own engine in Engine\\${cid} (run commands from inside that folder) and its original sounds.`,
+    `- Read Konzepte\\${KON_DIR[cid] || 'Konzept ' + k}\\*.md (the section "Standard rules" / "Final rules") and Engine\\${engDir(cid)}\\README.md + report.md. Use only that concept's own engine in Engine\\${engDir(cid)} (run commands from inside that folder) and its original sounds.`,
     `- Make a NEW variant: new seed, and the Konzept's variable (boss, shape, machine, flags, heads, song only if the sheet says a song is allowed without asking) that has not been used in an earlier Results folder. Never repeat an earlier video.`,
     `- Render at scale 1.0 (upload quality), 60-70 s, counts rounded to the nearest thousand, standard watermark, ALL CAPS titles, no slow motion. Check the file with ffprobe (duration) before you finish.`,
     ...(variant ? [`- OVERLAY VARIANT "${variant}" (${vl}), Mo's standard recipe in Engine\\Variants\\README.md: render the normal video first, as Results\\_building\\#${num}\\normal.mp4 (it must pass every rule above on its own). Then run from any folder: python Engine\\Variants\\apply_variant.py "Results\\_building\\#${num}\\normal.mp4" ${variant} "Results\\_building\\#${num}\\Badbounce #${num}.mp4" and delete normal.mp4 afterwards. Thumbnail and description stay the normal ones of this Konzept (the description must not mention the overlay). If Engine\\Variants is missing or the script fails, write nothing and answer FAILED.`] : []),
@@ -164,7 +167,7 @@ function start({ vault, cid, num, via, reason, deadline, model, variant, onStatu
   if (running) return { ok: false, error: `already rendering #${running.num}` };
   const R = recipes(vault)[cid];
   if (variant || via === 'claude' || !R) return startClaude({ vault, cid, num, reason, deadline, model, variant, onStatus, onDone });
-  const engine = path.join(vault, 'Engine', cid);
+  const engine = path.join(vault, 'Engine', engDir(cid));
   if (!fs.existsSync(engine)) return { ok: false, error: `Engine\\${cid} not found` };
   const dir = path.join(vault, 'Results', `#${num}`);
   if (fs.existsSync(dir) && safeLs(dir).length) return { ok: false, error: `Results\\#${num} already exists` };
@@ -224,18 +227,22 @@ function cleanBuilding(vault, keepNums = []) {
 }
 /** Engine folders for the cloud: one zip per Konzept (K1..K11) and one "common" zip (assets, fonts, Variants, Libraries), without __pycache__ and logs.
  *  Returns the signature (changes when any file changes) and, only when it differs from `known`, the zip bytes. */
+/* Launcher V2: the vault folders were renamed 2026-12-22 (V1 Crusher ...), the internal concept ids stay K1..K10. */
+const ENG_DIR = { K1: 'V1 Crusher', K4: 'V2 Escape', K5a: 'V3 Flag Wars', K5c: 'V4 Column Break', K6a: 'V5 Math Duel', K10: 'V6 Jackpot' };
+const KON_DIR = ENG_DIR;
+const engDir = (cid) => ENG_DIR[cid] || cid;
 const ENGINE_COMMON = ['assets', 'fonts', 'Variants', 'Libraries', 'Engine.md'];
-function engineParts(vault) { const d = path.join(vault, 'Engine'); return ['common', 'konzepte', ...safeLs(d).filter((n) => /^K\d+[a-z]?$/.test(n) && fs.statSync(path.join(d, n)).isDirectory())]; }
+function engineParts(vault) { const d = path.join(vault, 'Engine'); return ['common', 'konzepte', ...Object.keys(ENG_DIR).filter((cid) => fs.existsSync(path.join(d, ENG_DIR[cid])))]; }
 function engineSig(root, names) {
   let h = 0, n = 0; const walk = (f) => { let st; try { st = fs.statSync(f); } catch { return; } if (st.isDirectory()) { if (/__pycache__$/.test(f)) return; for (const c of safeLs(f)) walk(path.join(f, c)); } else if (!/\.wav$/i.test(f)) { n++; h = (h * 31 + st.size + Math.floor(st.mtimeMs / 1000)) % 2147483647; } };
   for (const x of names) walk(path.join(root, x)); return `${n}-${h}`;
 }
 function engineZip(vault, part, known) {
   return new Promise((resolve) => {
-    const root = part === 'konzepte' ? vault : path.join(vault, 'Engine'), names = part === 'common' ? ENGINE_COMMON.filter((x) => fs.existsSync(path.join(root, x))) : part === 'konzepte' ? ['Konzepte', path.join('Branding')].filter((x) => fs.existsSync(path.join(root, x))) : [part];
+    const root = part === 'konzepte' ? vault : path.join(vault, 'Engine'), names = !(part === 'common' || part === 'konzepte') ? [engDir(part)] : part === 'common' ? ENGINE_COMMON.filter((x) => fs.existsSync(path.join(root, x))) : part === 'konzepte' ? ['Konzepte', path.join('Branding')].filter((x) => fs.existsSync(path.join(root, x))) : [part];
     const sig = engineSig(root, names); if (sig === known) return resolve({ ok: true, sig, data: null });
     const out = path.join(os.tmpdir(), `bb-engine-${part}.zip`); try { fs.rmSync(out, { force: true }); } catch { /* */ }
-    const p = spawn('tar', ['-a', '-c', '-f', out, '--exclude=__pycache__', '--exclude=*.wav', ...(part === 'konzepte' ? ['--exclude=*.mp4', '--exclude=References', '--exclude=Drafts'] : []), '-C', root, ...names], { windowsHide: true });
+    const p = spawn('tar', ['-a', '-c', '-f', out, '--exclude=__pycache__', '--exclude=*.wav', ...(ENG_DIR[part] ? ['-s', `|^${ENG_DIR[part]}|${part}|`] : []), ...(part === 'konzepte' ? ['--exclude=*.mp4', '--exclude=References', '--exclude=Drafts'] : []), '-C', root, ...names], { windowsHide: true });
     p.on('error', (e) => resolve({ ok: false, error: 'tar missing: ' + e.message }));
     p.on('close', (c) => { if (c !== 0) return resolve({ ok: false, error: 'tar exit ' + c }); try { const b = fs.readFileSync(out); fs.rmSync(out, { force: true }); resolve({ ok: true, sig, data: b }); } catch (e) { resolve({ ok: false, error: e.message }); } });
   });

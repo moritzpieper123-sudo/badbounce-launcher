@@ -39,7 +39,6 @@ function guessVault() {
 }
 const vault = () => process.env.BB_VAULT || readCfg().vaultPath || guessVault();
 const dataDir = () => path.join(vault(), '.claude-workspace', 'launcher-data');
-const stateFile = () => path.join(dataDir(), 'state.json');
 
 /* ---------- state ---------- */
 function emptyState() { return { version: 1, migrations: { firstUpload1111: true, warmup1113: true, firstPostToday1113: true, posted1114: true, postTime1114: true, posted1115: true, skip1119: true, skip1124: true, skip1124b: true, threads1124: true, threads1124b: true, twoDays1125: true, twoDays1125b: true, twoDays1125c: true }, uploads: {}, notes: {}, tasks: [], autoCols: {}, ideas: [], stats: { days: [], posts: [] }, milestonesSeen: [], alertsSeen: {}, settings: { ...DEFAULT_SETTINGS } }; }
@@ -365,6 +364,11 @@ function scanFinals() {
     for (const e of ents) { const f = path.join(d, e.name);
       if (e.isDirectory()) { if (depth < 3) walkOld(f, depth + 1); continue; }
       const m = e.name.match(/^(.+?) Final video\.mp4$/i); if (m) add(m[1], d, f, `${m[1]} Final thumbnail.png`, `${m[1]} Final description.txt`); } };
+  // Launcher V2 layout (renamed 2026-12-22): Konzepte/V<n> <Name>/Final/V<n> video.mp4 | V<n> thumbnail.png | V<n> description.txt. The concept id stays the old internal one (V1=K1, V2=K4, V3=K5a, V4=K5c, V5=K6a, V6=K10).
+  const V2K = { V1: 'K1', V2: 'K4', V3: 'K5a', V4: 'K5c', V5: 'K6a', V6: 'K10' };
+  let vs = []; try { vs = fs.readdirSync(root).filter((k) => /^V\d /.test(k)); } catch { /* none */ }
+  for (const k of vs) { const d = path.join(root, k, 'Final'); let ents = []; try { ents = fs.readdirSync(d); } catch { /* none */ }
+    for (const n of ents) { const m = n.match(/^(V\d) video\.mp4$/i); if (m && V2K[m[1].toUpperCase()]) add(V2K[m[1].toUpperCase()], d, path.join(d, n), `${m[1]} thumbnail.png`, `${m[1]} description.txt`); } }
   let ks = []; try { ks = fs.readdirSync(root).filter((k) => /^Konzept \d+$/.test(k)); } catch { return out; }
   for (const k of ks) { const d = path.join(root, k, 'Final'); let ents = []; try { ents = fs.readdirSync(d); } catch { /* none */ }
     for (const n of ents) { const m = n.match(/^(K\d+[a-z]?) video\.mp4$/i); if (m) add(m[1], d, path.join(d, n), `${m[1]} thumbnail.png`, `${m[1]} description.txt`); } }
@@ -430,9 +434,7 @@ ipcMain.handle('librariesRebuild', () => { rebuildLibraries(true); return libSta
    (finds new files, best song section, pack checks); the launcher runs it every 10 min and when a file arrives, and reads the result. */
 const INBOX_LOW = 2; // warn when only 1 video (or none) can still be made: 1 song, or 1 complete pack (8 memes + merge sound)
 const INBOX_CATS = [
-  { id: 'K2', sub: 'Songs', kind: 'song', title: 'Edge increase: songs' },
-  { id: 'K4', sub: 'Songs', kind: 'song', title: 'Ball escape: songs' },
-  { id: 'K3', sub: 'Packs', kind: 'pack', title: 'Meme drop: meme packs (8 stages + merge sound)' },
+  { id: 'K4', folder: 'V2 Escape', sub: 'Songs', kind: 'song', title: 'V2 Escape: songs' }   // Inbox\V2 Escape\Songs since the 2026-12-22 rename,
 ];
 let inboxProc = null, inboxAgain = false, inboxTimer = null, inboxWatch = null;
 function inboxRoot() { return path.join(vault(), 'Inbox'); }
@@ -455,7 +457,7 @@ function runInboxPy(done) {
 function scanInbox() {
   const root = inboxRoot(); const cats = [];
   for (const c of INBOX_CATS) {
-    const dir = path.join(root, c.id, c.sub); let j = { items: [] };
+    const dir = path.join(root, c.folder || c.id, c.sub); let j = { items: [] };
     try { j = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')); } catch { /* not indexed yet */ }
     const items = (j.items || []).slice().sort((a, b) => (a.order ?? 1e6) - (b.order ?? 1e6)).map((it) => ({ ...it, path: c.kind === 'song' ? path.join(dir, it.file) : (it.images && it.images[0] ? path.join(dir, it.theme, it.images[0]) : null), name: it.file || it.theme }));
     const left = items.filter((it) => it.status === 'new' && !it.problem).length;
@@ -470,13 +472,13 @@ ipcMain.handle('inboxAdd', async (_e, cid) => {
   const c = INBOX_CATS.find((x) => x.id === cid && x.kind === 'song'); if (!c) return { ok: false, error: 'not a song category' };
   const r = await dialog.showOpenDialog(mainWin, { title: `Add songs for ${cid}`, properties: ['openFile', 'multiSelections'], filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'm4a', 'ogg', 'flac'] }] });
   if (r.canceled || !r.filePaths.length) return { ok: false, error: 'cancelled' };
-  const dir = path.join(inboxRoot(), c.id, c.sub); fs.mkdirSync(dir, { recursive: true });
+  const dir = path.join(inboxRoot(), c.folder || c.id, c.sub); fs.mkdirSync(dir, { recursive: true });
   let n = 0; for (const f of r.filePaths) { try { fs.copyFileSync(f, path.join(dir, cleanName(path.basename(f)))); n++; } catch { /* */ } }
   runInboxPy(); return { ok: true, added: n };
 });
 ipcMain.handle('inboxSetPassages', (_e, cid, file, passages) => {
   const c = INBOX_CATS.find((x) => x.id === cid && x.kind === 'song'); if (!c) return { ok: false, error: 'not a song category' };
-  const ip = path.join(inboxRoot(), c.id, c.sub, 'index.json'); let j;
+  const ip = path.join(inboxRoot(), c.folder || c.id, c.sub, 'index.json'); let j;
   try { j = JSON.parse(fs.readFileSync(ip, 'utf8')); } catch { return { ok: false, error: 'index.json not found, press Check now first' }; }
   const it = (j.items || []).find((x) => x.file === file); if (!it) return { ok: false, error: 'song not in the index yet' };
   const clean = (Array.isArray(passages) ? passages : []).map((p) => [Math.max(0, Math.round(Number(p[0]) * 100) / 100), Math.round(Number(p[1]) * 100) / 100]).filter((p) => p[1] - p[0] >= 0.05).sort((a, b) => a[0] - b[0]);
@@ -486,19 +488,13 @@ ipcMain.handle('inboxSetPassages', (_e, cid, file, passages) => {
 });
 ipcMain.handle('inboxSetOrder', (_e, cid, names) => {
   const c = INBOX_CATS.find((x) => x.id === cid); if (!c) return { ok: false, error: 'unknown category' };
-  const ip = path.join(inboxRoot(), c.id, c.sub, 'index.json'); let j;
+  const ip = path.join(inboxRoot(), c.folder || c.id, c.sub, 'index.json'); let j;
   try { j = JSON.parse(fs.readFileSync(ip, 'utf8')); } catch { return { ok: false, error: 'index.json not found, press Check now first' }; }
   const list = Array.isArray(names) ? names.map(String) : [];
   (j.items || []).forEach((it) => { const i = list.indexOf(it.file || it.theme); if (i >= 0) it.order = i; });
   j.items = (j.items || []).slice().sort((a, b) => (a.order ?? 1e6) - (b.order ?? 1e6));
   try { fs.writeFileSync(ip, JSON.stringify(j, null, 2)); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   sendAll('inboxChanged'); return { ok: true };
-});
-ipcMain.handle('inboxNewPack', (_e, name) => {
-  const t = cleanName(name); if (!t) return { ok: false, error: 'Give the theme a name' };
-  const dir = path.join(inboxRoot(), 'K3', 'Packs', t);
-  try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
-  shell.openPath(dir); return { ok: true, dir };
 });
 function startInboxAuto() {
   try { fs.mkdirSync(inboxRoot(), { recursive: true }); } catch { /* */ }
@@ -528,19 +524,9 @@ function restartWithUpdate(hidden) {
 ipcMain.handle('applyUpdate', () => restartWithUpdate(false));
 const allWins = () => BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w !== islandWin);
 const sendAll = (ch, ...a) => { for (const w of allWins()) w.webContents.send(ch, ...a); };
-/* vault graph (Obsidian view) */
-let graphWatched = '';
-ipcMain.handle('vaultGraph', () => { const v = vault(); if (graphWatched !== v) { graphWatched = v; graph.watch(v, () => sendAll('graphChanged')); } return graph.build(v); });
+
 ipcMain.handle('noteText', (_e, id) => graph.noteText(vault(), String(id)));
 ipcMain.handle('openNote', async (_e, id) => { const abs = path.resolve(vault(), String(id)); if (!abs.startsWith(path.resolve(vault()))) return; try { await shell.openExternal('obsidian://open?path=' + encodeURIComponent(abs)); } catch { shell.openPath(abs); } });
-let graphWin = null;
-ipcMain.on('openGraphWindow', () => {
-  if (graphWin && !graphWin.isDestroyed()) { graphWin.show(); graphWin.focus(); return; }
-  graphWin = new BrowserWindow({ width: 1200, height: 820, minWidth: 600, minHeight: 400, backgroundColor: '#04050A', title: 'Vault graph · Badbounce', icon: iconPath(), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false } });
-  if (DEV_URL) graphWin.loadURL(`${DEV_URL}/index.html#vault-solo`); else graphWin.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { hash: 'vault-solo' });
-  graphWin.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
-  graphWin.on('closed', () => { graphWin = null; });
-});
 /* background TikTok CSV fetch */
 ipcMain.handle('csvFetch', () => csvfetch.start({ status: (st) => sendAll('csvStatus', st), files: (f) => sendAll('csvFiles', f) }));
 /* Studio pages are only opened for fresh videos (<= 72 h) and for a few that never got their numbers: keeps each run short, so we can pull often */

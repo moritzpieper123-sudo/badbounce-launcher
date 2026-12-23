@@ -11,8 +11,8 @@ import { CIDS, CID_NAME, autoOf, scorePosts, type AutoState, type PostScore } fr
 import { VARIANTS, VARIANT_CIDS, variantOn, type VariantId } from './variants';
 import { addDays, at, parseYmd, slotsForDay, ymd } from './logic';
 
-export const TEST_PLAIN = 3;       // posts per concept before it can be judged
-export const TEST_VARIANT = 2;     // posts per variant on a concept before it can be judged
+export const TEST_PLAIN = 0;       // posts per concept before it can be judged
+export const TEST_VARIANT = 0;     // posts per variant on a concept before it can be judged
 export const JUDGED_H = 12;        // a post younger than this is only provisional
 export const RETEST_DAYS = 14;
 export const MAX_PER_CONCEPT_DAY = 3;
@@ -20,7 +20,7 @@ export const MAX_PER_CONCEPT_DAY = 3;
 export type ArmKey = string;       // "K10|plain" | "K10|job" | "K10|cat"
 export const armKey = (cid: string, v?: VariantId | null): ArmKey => `${cid}|${v ?? 'plain'}`;
 export const armOf = (k: ArmKey) => { const [cid, v] = k.split('|'); return { cid, variant: v === 'plain' ? null : (v as VariantId) }; };
-export const armLabel = (k: ArmKey) => { const a = armOf(k); return `${a.cid} ${CID_NAME[a.cid] ?? ''}${a.variant ? ` · ${a.variant === 'job' ? 'job form' : 'leopard'}` : ''}`.trim(); };
+export const armLabel = (k: ArmKey) => { const a = armOf(k); return `${CID_NAME[a.cid] ?? a.cid}${a.variant ? ` · ${a.variant === 'job' ? 'job form' : 'leopard'}` : ''}`.trim(); };
 
 export type Verdict = 'testing' | 'keep' | 'winner' | 'drop' | 'retest';
 export interface ArmStat {
@@ -34,7 +34,7 @@ export interface ArmStat {
   lastPostMs: number | null;
   verdict: Verdict; uncertain: boolean; hot: boolean; why: string;
 }
-export interface PlanItem { slotIso: string; cid: string; variant?: VariantId; kind: 'test' | 'best'; reason: string }
+export interface PlanItem { slotIso: string; cid: string; variant?: VariantId; kind: 'mix' | 'hit'; reason: string }
 
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null; };
 const mean = (a: number[]) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
@@ -69,9 +69,9 @@ export function armStats(snap: Snapshot, now: Date, pendingBy: Record<ArmKey, nu
   return raw.map((r) => {
     const target = r.variant ? TEST_VARIANT : TEST_PLAIN;
     const mv = median(r.j.map((s) => s.views));
-    let verdict: Verdict = 'testing', why = `${r.j.length} of ${target} judged posts`;
+    let verdict: Verdict = 'keep', why = r.j.length ? `${r.j.length} judged posts` : 'no judged posts yet';
     const hot = r.mine.some((s) => s.status === 'hot' && s.ageH <= 48);
-    if (r.j.length >= target) {
+    if (r.j.length >= 2) {   // V2: no test phase, an arm is judged as soon as it has 2 judged posts
       if (!r.variant) {
         if (channelMed && mv != null && mv < channelMed * 0.5) { verdict = 'drop'; why = `median ${Math.round(mv)} views, under half the channel median (${Math.round(channelMed)})`; }
         else if (channelMed && mv != null && mv >= channelMed * 1.5) { verdict = 'winner'; why = `median ${Math.round(mv)} views, ${(mv / channelMed).toFixed(1)}x the channel`; }
@@ -96,6 +96,13 @@ export function testShare(stats: ArmStat[], n: number): number {
   return Math.min(n, Math.round((t * n) / 5));
 }
 
+/** Launcher V2 day planner (Mo 2026-12-22): no test phase. 5 posts a day = 3 MIX + 2 HIT.
+ *  HIT: chosen by performance. A hot arm (concept + variant going viral) is posted again as it is, else the arm with the best score.
+ *  MIX: spread over all concepts and variants, the arm that was posted longest ago first, never the same concept twice in a row. */
+export const HITS_PER_DAY = 2;
+/** Concepts Mo wants more of (V4 Column Break, V5 Math Duel, V6 Jackpot, test review 2026-12-22). */
+export const CONCEPT_WEIGHT: Record<string, number> = { K5c: 1.5, K6a: 1.5, K10: 1.5 };
+
 /** Plan one day: returns one item per slot (in slot order). */
 /** Slots that already hold an upload (Mo posts by hand and marks them). */
 const heldSlots = (st: Snapshot['state']) => new Set(Object.values(st.uploads || {}).map((u) => new Date(u.slot || u.at).getTime()));
@@ -103,64 +110,55 @@ const heldSlots = (st: Snapshot['state']) => new Set(Object.values(st.uploads ||
 /** Free slots of a day (not yet passed, not holding an upload). */
 export const openSlots = (snap: Snapshot, now: Date, day: Date) => slotsForDay(day, snap.state.settings.day1, snap.state.settings.skipSlots).map((t) => at(day, t)).filter((d) => d.getTime() > now.getTime() && !heldSlots(snap.state).has(d.getTime()));
 
-export function planDay(snap: Snapshot, now: Date, day: Date, pendingBy: Record<ArmKey, number> = {}, lastCid?: string | null, reserve = 0): { items: PlanItem[]; stats: ArmStat[]; tests: number } {
-  const st = snap.state;
+export function planDay(snap: Snapshot, now: Date, day: Date, pendingBy: Record<ArmKey, number> = {}, lastCid?: string | null, reserve = 0): { items: PlanItem[]; stats: ArmStat[]; hits: number } {
   const stats = armStats(snap, now, pendingBy);
   const slots = openSlots(snap, now, day).slice(reserve);   // slots that hold an upload (by hand) are not planned again; the first `reserve` slots will be filled by videos that already exist or are planned
   const n = slots.length;
-  if (!n) return { items: [], stats, tests: 0 };
+  if (!n) return { items: [], stats, hits: 0 };
   const dayCount: Record<string, number> = {}, armCount: Record<ArmKey, number> = {};
-  const used = (s: ArmStat) => dayCount[s.cid] || 0;
   const take = (s: ArmStat) => { dayCount[s.cid] = (dayCount[s.cid] || 0) + 1; armCount[s.key] = (armCount[s.key] || 0) + 1; s.committed += 1; };
+  const nHit = Math.min(n, Math.round((HITS_PER_DAY * n) / 5));
 
-  // 1. test picks: the arm furthest from its target first, plain before variant on ties, a retest counts as one open post
-  const nTest = testShare(stats, n);
-  const testPicks: { s: ArmStat; why: string }[] = [];
-  for (let i = 0; i < nTest; i++) {
-    const cands = stats.filter((s) => (s.verdict === 'testing' || s.verdict === 'retest') && s.committed < s.target && used(s) < MAX_PER_CONCEPT_DAY && !(s.committed >= s.target));
-    const retest = stats.filter((s) => s.verdict === 'retest' && !armCount[s.key]);
-    const pool = cands.length ? cands : retest;
-    if (!pool.length) break;
-    pool.sort((a, b) => a.committed / a.target - b.committed / b.target || (a.variant ? 1 : 0) - (b.variant ? 1 : 0) || (used(a) - used(b)));
-    const s = pool.find((x) => x.cid !== (testPicks[testPicks.length - 1]?.s.cid)) ?? pool[0];
-    testPicks.push({ s, why: s.verdict === 'retest' ? `re-test: ${s.why}` : `test: ${armLabel(s.key)} has ${s.committed} of ${s.target} posts` });
-    take(s);
-  }
-
-  // 2. best-guess picks: hot arm first, then the best upper confidence bound
-  const bestPicks: { s: ArmStat; why: string }[] = [];
+  // 1. hits: hot arms first (same concept and variant again), then the best scoring arms
+  const hitPicks: { s: ArmStat; why: string }[] = [];
+  const live = stats.filter((s) => s.verdict !== 'drop');
   const totalJudged = Math.max(2, stats.reduce((s, a) => s + a.judged, 0));
-  const live = stats.filter((s) => s.verdict !== 'drop' && s.verdict !== 'retest');
-  const value = (s: ArmStat) => (s.meanScore == null ? -1 : s.meanScore / 100 + 0.35 * Math.sqrt(Math.log(totalJudged) / Math.max(1, s.judged)));
-  for (let i = n - nTest; i > 0; i--) {
-    const hot = live.filter((s) => s.hot && used(s) < MAX_PER_CONCEPT_DAY && (armCount[s.key] || 0) < 2).sort((a, b) => (b.meanScore ?? 0) - (a.meanScore ?? 0))[0];
-    let pick = hot, why = hot ? `best guess: ${armLabel(hot.key)} is hot, riding the momentum` : '';
+  const value = (s: ArmStat) => (s.meanScore == null ? -1 : s.meanScore / 100 + 0.2 * Math.sqrt(Math.log(totalJudged) / Math.max(1, s.judged)));
+  for (let i = 0; i < nHit; i++) {
+    const hot = live.filter((s) => s.hot && (armCount[s.key] || 0) < 2).sort((a, b) => (b.meanScore ?? 0) - (a.meanScore ?? 0))[0];
+    let pick = hot, why = hot ? `HIT: ${armLabel(hot.key)} is going viral, posted again` : '';
     if (!pick) {
-      const c = live.filter((s) => s.judged >= 1 && used(s) < MAX_PER_CONCEPT_DAY && (armCount[s.key] || 0) < 2).sort((a, b) => value(b) - value(a));
-      pick = c.find((s) => s.cid !== bestPicks[bestPicks.length - 1]?.s.cid) ?? c[0];
-      if (pick) why = `best guess: ${armLabel(pick.key)} scores ${pick.meanScore != null ? Math.round(pick.meanScore) : '?'} over ${pick.judged} post${pick.judged === 1 ? '' : 's'}${pick.verdict === 'winner' ? ', a winner' : ''}`;
+      const c = live.filter((s) => s.judged >= 1 && !armCount[s.key] && (dayCount[s.cid] || 0) < 2).sort((a, b) => value(b) - value(a));
+      pick = c.find((s) => s.cid !== hitPicks[hitPicks.length - 1]?.s.cid) ?? c[0];
+      if (pick) why = `HIT: ${armLabel(pick.key)} scores ${pick.meanScore != null ? Math.round(pick.meanScore) : '?'} over ${pick.judged} post${pick.judged === 1 ? '' : 's'}${pick.verdict === 'winner' ? ', a winner' : ''}`;
     }
-    if (!pick) {   // no data yet: fall back to the arm with the fewest posts
-      const c = live.filter((s) => used(s) < MAX_PER_CONCEPT_DAY).sort((a, b) => a.committed - b.committed || (a.variant ? 1 : 0) - (b.variant ? 1 : 0));
-      pick = c.find((s) => s.cid !== bestPicks[bestPicks.length - 1]?.s.cid) ?? c[0];
-      if (pick) why = `no scored posts yet: ${armLabel(pick.key)} has the fewest posts`;
-    }
-    if (!pick) break;
-    bestPicks.push({ s: pick, why }); take(pick);
+    if (!pick) break;   // not enough data: the remaining hit slots become mix slots
+    hitPicks.push({ s: pick, why }); take(pick);
   }
 
-  // 3. order: best-guess slots spread through the day, tests rotate over all slot times day by day
-  const kinds: ('test' | 'best')[] = Array(n).fill('test');
-  const bestAt = bestPicks.map((_, i) => Math.floor(((i + 0.5) * n) / Math.max(1, bestPicks.length)));
-  for (const i of bestAt) kinds[Math.min(n - 1, i)] = 'best';
-  const rot = Math.floor(day.getTime() / 86400e3) % n;
-  const rotated = kinds.map((_, i) => kinds[(i + rot) % n]);
-  const tq = [...testPicks], bq = [...bestPicks], items: PlanItem[] = [];
+  // 2. mix: every arm in turn, longest since its last post first (unposted arms first), V4/V5/V6 weighted, one arm per concept per day while possible
+  const mixPicks: { s: ArmStat; why: string }[] = [];
+  const idle = (s: ArmStat) => (s.lastPostMs == null ? 1e4 : Math.max(1, (now.getTime() - s.lastPostMs) / 3600e3)) / (1 + s.committed - s.posts);
+  const nMix = n - hitPicks.length;
+  for (let i = 0; i < nMix; i++) {
+    const free = stats.filter((s) => !dayCount[s.cid] && !armCount[s.key]);
+    const pool = free.length ? free : stats.filter((s) => !armCount[s.key]);
+    const c = pool.length ? pool : stats;
+    c.sort((a, b) => idle(b) * (CONCEPT_WEIGHT[b.cid] ?? 1) - idle(a) * (CONCEPT_WEIGHT[a.cid] ?? 1));
+    const prev = mixPicks[mixPicks.length - 1]?.s.cid;
+    const pick = c.find((s) => s.cid !== prev) ?? c[0];
+    mixPicks.push({ s: pick, why: `MIX: ${armLabel(pick.key)}, ${pick.lastPostMs == null ? 'not posted yet' : `last post ${Math.round((now.getTime() - pick.lastPostMs) / 3600e3)} h ago`}` }); take(pick);
+  }
+
+  // 3. order: hits spread through the day, mix in between
+  const kinds: ('mix' | 'hit')[] = Array(n).fill('mix');
+  hitPicks.forEach((_, i) => { kinds[Math.min(n - 1, Math.floor(((i + 0.5) * n) / Math.max(1, hitPicks.length)))] = 'hit'; });
+  const hq = [...hitPicks], mq = [...mixPicks], items: PlanItem[] = [];
   for (let i = 0; i < n; i++) {
-    const wantBest = rotated[i] === 'best';
-    const src = wantBest ? (bq.shift() ?? tq.shift()) : (tq.shift() ?? bq.shift());
+    const wantHit = kinds[i] === 'hit';
+    const src = wantHit ? (hq.shift() ?? mq.shift()) : (mq.shift() ?? hq.shift());
     if (!src) break;
-    items.push({ slotIso: slots[i].toISOString(), cid: src.s.cid, variant: src.s.variant ?? undefined, kind: (wantBest ? bestPicks : testPicks).includes(src) ? (wantBest ? 'best' : 'test') : (wantBest ? 'test' : 'best'), reason: src.why });
+    items.push({ slotIso: slots[i].toISOString(), cid: src.s.cid, variant: src.s.variant ?? undefined, kind: hitPicks.includes(src) ? 'hit' : 'mix', reason: src.why });
   }
   // never the same concept in two neighbouring slots (also across midnight)
   for (let i = 0; i < items.length; i++) {
@@ -169,7 +167,7 @@ export function planDay(snap: Snapshot, now: Date, day: Date, pendingBy: Record<
     const j = items.findIndex((x, k) => k > i && x.cid !== prev && x.cid !== (items[i + 1]?.cid));
     if (j > i) [items[i], items[j]] = [{ ...items[j], slotIso: items[i].slotIso }, { ...items[i], slotIso: items[j].slotIso }];
   }
-  return { items, stats, tests: nTest };
+  return { items, stats, hits: hitPicks.length };
 }
 
 /** Day to plan: tomorrow, unless the evening has not started and today still has open slots (then today). */

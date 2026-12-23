@@ -5,7 +5,6 @@ import { Icon, Spark, Count } from '../ui';
 import { Header, NextUpload } from './parts';
 import { NowPlaying } from '../music';
 import { useHomeData } from '../Ambient';
-import { enterAmbient, setIdleEnabled, useIdle } from '../idle';
 import { isDesktop } from '../bridge';
 import { reportChips } from '../briefing';
 import { Day24, AutopilotTile, GoalsCard, WeekCard, ReadyCard, FeedCard, Metric } from '../homeV2';
@@ -14,7 +13,6 @@ import { Day24, AutopilotTile, GoalsCard, WeekCard, ReadyCard, FeedCard, Metric 
 export default function Today() {
   const { snap, go } = useApp();
   const d = useHomeData();
-  const idle = useIdle(() => undefined);
   const now = new Date(snap.now), today = ymd(now);
   const dn = dayNumber(now, snap.state.settings.day1);
   const k = kpis(snap), kt = konzeptTable(snap);
@@ -24,8 +22,6 @@ export default function Today() {
   return <>
     <Header title="Today" sub={sub} center={<NowPlaying />} right={<>
       {due > 0 && <button className="btn v2-top-btn" onClick={() => go('board')}><Icon name="check" size={15} /> {due} due</button>}
-      {isDesktop && <button className="btn v2-iconbtn" onClick={enterAmbient} title="Screen saver" aria-label="Screen saver"><Icon name="sparkle" size={16} /></button>}
-      {isDesktop && <button className={`btn v2-iconbtn ${idle.enabled ? 'white' : ''}`} onClick={() => setIdleEnabled(!idle.enabled)} title={`Screen saver after 60 s idle: ${idle.enabled ? 'on' : 'off'}`} aria-label="Idle screen saver"><Icon name="moon" size={16} /></button>}
     </>} />
     <section className="glass card phone-first" aria-label="Up next"><h2>Up next</h2><NextUpload manual /></section>
     <div className="v2-grid">

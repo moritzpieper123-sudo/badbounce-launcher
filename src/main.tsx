@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import './styles.css';
@@ -16,27 +16,25 @@ import { csvDue, bufferInfo, allTasks, ymd, applyFetch } from './logic';
 import type { AppState, Snapshot } from './types';
 import type { CsvStatus } from './bridge';
 import { importCsvTexts } from './csvImport';
-import VaultGraphPage from './pages/VaultGraph';
 import { Search } from './search';
 import avatarUrl from './assets/avatar.webp';
-import Today from './pages/Today';
-import Schedule from './pages/Schedule';
-import Board from './pages/Board';
-import Upload from './pages/Upload';
-import Analytics from './pages/Analytics';
-import Library from './pages/Library';
-import Overview from './pages/Overview';
-import Libraries from './pages/Libraries';
-import Control from './pages/Control';
 import { AutoDriver } from './AutoDriver';
 import { autoOf, stockOf } from './autopilot';
-import Ideas from './pages/Ideas';
-import Tools from './pages/Tools';
-import Settings from './pages/Settings';
-import Mail from './pages/Mail';
 import { installClickSfx } from './sfx';
-import Ambient from './Ambient';
-import { useIdle, exitAmbient } from './idle';
+
+const Today = lazy(() => import('./pages/Today'));
+const Schedule = lazy(() => import('./pages/Schedule'));
+const Board = lazy(() => import('./pages/Board'));
+const Upload = lazy(() => import('./pages/Upload'));
+const Analytics = lazy(() => import('./pages/Analytics'));
+const Library = lazy(() => import('./pages/Library'));
+const Overview = lazy(() => import('./pages/Overview'));
+const Libraries = lazy(() => import('./pages/Libraries'));
+const Control = lazy(() => import('./pages/Control'));
+const Ideas = lazy(() => import('./pages/Ideas'));
+const Tools = lazy(() => import('./pages/Tools'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Mail = lazy(() => import('./pages/Mail'));
 
 const PAGES = [
   { id: 'today', label: 'Today', short: 'Today', icon: 'home' },
@@ -50,7 +48,6 @@ const PAGES = [
   { id: 'libraries', label: 'Libraries (assets, sounds, songs)', short: 'Libraries', icon: 'music' },
   { id: 'ideas', label: 'Idea inbox', short: 'Ideas', icon: 'bulb' },
   { id: 'mail', label: 'Inbox', short: 'Inbox', icon: 'mail' },
-  { id: 'vault', label: 'Vault graph', short: 'Vault', icon: 'graph', desktop: true },
   { id: 'tools', label: 'Tools', short: 'Tools', icon: 'tools' },
 ].filter((p) => !p.desktop || isDesktop);
 const PHONE_NAV = ['today', 'schedule', 'board', 'mail'];
@@ -73,11 +70,6 @@ function App() {
   useEffect(() => bb.onNavigate((p) => go(p)), [go]);
   useEffect(() => { const h = () => { const p = location.hash.slice(1); if (p) setPage(p); }; addEventListener('hashchange', h); return () => removeEventListener('hashchange', h); }, []);
   const toast = useCallback((m: string) => setMsg(m), []);
-  const pageRef = useRef(page); pageRef.current = page;
-  const before = useRef<string | null>(null);
-  const onIdle = useCallback(() => { if (pageRef.current !== 'today') { before.current = pageRef.current; go('today'); } else before.current = null; }, [go]);
-  const idle = useIdle(onIdle);
-  useEffect(() => { if (!idle.ambient && before.current) { const p = before.current; before.current = null; go(p); } }, [idle.ambient, go]);
   // background CSV fetch: status + the files it brings back
   const updRef = useRef(update); updRef.current = update;
   useEffect(() => bb.onCsvStatus?.((st) => { setCsv(st); if (st.state === 'error' || st.state === 'login' || st.state === 'needs-you') setMsg(st.msg); }), []);
@@ -92,7 +84,6 @@ function App() {
   useEffect(() => { if (!isDesktop || !cloudConfigured || !snap) return; const t = setTimeout(() => syncTick(snap, apply), 2500); return () => clearTimeout(t); }, [snap, apply]);
   if (!snap) return <><Background /><div style={{ padding: 40, position: 'relative' }} className="muted">Loading…</div></>;
   const ctx = { snap, update, toast, go };
-  if (page === 'vault-solo') return <AppCtx.Provider value={ctx}><Background /><div className="graph-solo" style={{ position: 'relative', padding: 16 }}><VaultGraphPage solo /></div><Toast msg={msg} onDone={() => setMsg(null)} /></AppCtx.Provider>;
   const due = csvDue(snap);
   const buf = bufferInfo(snap);
   const today = ymd(new Date(snap.now));
@@ -108,7 +99,7 @@ function App() {
     toast(r.error ? `Update check failed: ${r.error}` : r.ready ? `Update ${r.ready} is ready · click the button again to install` : `You are up to date (v${r.current})`);
   };
   const fetchCsv = () => { if (!bb.csvFetch) { go('analytics'); return; } setCsv({ state: 'running', msg: 'Starting…' }); bb.csvFetch(); };
-  const Page = { today: Today, schedule: Schedule, board: Board, upload: Upload, analytics: Analytics, library: Library, overview: Overview, control: Control, libraries: Libraries, ideas: Ideas, mail: Mail, tools: Tools, settings: Settings, vault: VaultGraphPage }[page] || Today;
+  const Page = { today: Today, schedule: Schedule, board: Board, upload: Upload, analytics: Analytics, library: Library, overview: Overview, control: Control, libraries: Libraries, ideas: Ideas, mail: Mail, tools: Tools, settings: Settings }[page] || Today;
   const notes = notifications(snap, { due, buf, dueTasks, csv });
   const bellProps = { notes, go, fetchCsv, csv };
   const navIdx = PAGES.findIndex((p) => p.id === page);
@@ -183,18 +174,17 @@ function App() {
         </div>}
         <main className="content" key={page}>
           {!snap.vaultOk && <div className="glass card" style={{ borderColor: 'rgba(255,143,122,.5)' }}><b>Vault not found</b> <span className="muted">· {snap.vaultPath} · change it in Settings</span></div>}
-          {(due || buf.days < 1) && page !== 'vault' && (
+          {(due || buf.days < 1) && (
             <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
               {due && <button className="btn sm pill-alert" onClick={fetchCsv} disabled={csv.state === 'running'}><Icon name="download" size={15} /> CSV due{isDesktop ? ' · fetch' : ''}</button>}
               {due && isDesktop && <button className="btn sm" onClick={() => go('analytics')}><Icon name="csv" size={15} /> Import</button>}
               {buf.days < 1 && buf.missing2 > 0 && <button className="btn sm pill-alert" onClick={() => bb.runGen(buf.missing2)}><Icon name="film" size={15} /> Buffer low · Gen x{buf.missing2}</button>}
             </div>
           )}
-          <Page />
+          <Suspense fallback={<div className="muted" style={{ padding: 24 }}>Loading…</div>}><Page /></Suspense>
         </main>
       </div>
       <Toast msg={msg} onDone={() => setMsg(null)} />
-      {isDesktop && idle.ambient && <div onClick={exitAmbient}><Ambient /></div>}
       {isDesktop && <AutoDriver snap={snap} update={update} />}
       {!isDesktop && <ShareSheet />}
     </AppCtx.Provider>
