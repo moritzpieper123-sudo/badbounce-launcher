@@ -330,8 +330,3 @@ main.content.v2-fill { min-height: calc(100vh - 150px); }
 .v2-sl-skip:hover { background: rgba(var(--wrgb), .22); color: var(--text); }
 .v2-sl-undo { align-self: flex-start; border: 1px dashed rgba(var(--wrgb), .3); background: transparent; color: var(--muted); font: 500 11.5px var(--font); padding: 4px 10px; border-radius: 999px; cursor: pointer; }
 .v2-sl-undo:hover { color: var(--text); border-color: rgba(var(--wrgb), .55); }
-
-/* Launcher V2: hub tabs */
-.v2-tabs{display:flex;gap:6px;margin:0 0 14px;padding:4px;width:max-content;max-width:100%;overflow-x:auto;border-radius:14px;background:rgba(var(--wrgb),.06)}
-.v2-tabs button{border:0;background:transparent;color:inherit;opacity:.65;padding:7px 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
-.v2-tabs button.on{opacity:1;background:rgba(var(--wrgb),.14)}

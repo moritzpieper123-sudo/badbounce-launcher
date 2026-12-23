@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import './styles.css';
 import './redesign.css';
-import './v3.css';
 import { useSnapshot } from './store';
 import { AppCtx } from './ctx';
 import { Background, Icon, Toast, useNow, ThemeButton } from './ui';
@@ -37,34 +36,28 @@ const Tools = lazy(() => import('./pages/Tools'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Mail = lazy(() => import('./pages/Mail'));
 
-/* Launcher V2: 6 hubs instead of 13 pages. A hub groups pages that belong to one job; the tabs inside it are the old page ids (so go('control') etc. still work). */
-const LEAF: Record<string, { label: string; short: string }> = {
-  today: { label: 'Today', short: 'Today' }, control: { label: 'Autopilot and day plan', short: 'Autopilot' }, schedule: { label: 'Upload schedule', short: 'Schedule' }, upload: { label: 'Next upload', short: 'Upload' },
-  analytics: { label: 'Analytics', short: 'Analytics' }, library: { label: 'Videos', short: 'Videos' }, overview: { label: 'Final concepts', short: 'Concepts' }, libraries: { label: 'Assets, sounds, songs', short: 'Assets' },
-  board: { label: 'To do', short: 'To do' }, ideas: { label: 'Ideas', short: 'Ideas' }, mail: { label: 'Inbox', short: 'Inbox' }, settings: { label: 'Settings', short: 'Settings' }, tools: { label: 'Tools', short: 'Tools' },
-};
 const PAGES = [
-  { id: 'today', label: 'Today', short: 'Today', icon: 'home', members: ['today'] },
-  { id: 'control', label: 'Plan: autopilot, schedule, upload', short: 'Plan', icon: 'radar', members: ['control', 'schedule', 'upload'] },
-  { id: 'analytics', label: 'Analytics and hits', short: 'Analytics', icon: 'chart', members: ['analytics'] },
-  { id: 'library', label: 'Library: videos, concepts, assets', short: 'Library', icon: 'grid', members: ['library', 'overview', 'libraries'] },
-  { id: 'board', label: 'To do and ideas', short: 'To do', icon: 'check', members: ['board', 'ideas'] },
-  { id: 'mail', label: 'Inbox', short: 'Inbox', icon: 'mail', members: ['mail'] },
-];
-const hubOf = (leaf: string) => PAGES.find((h) => h.members.includes(leaf)) ?? (leaf === 'settings' || leaf === 'tools' ? { id: 'settings', label: 'Settings', short: 'Settings', icon: 'gear', members: ['settings', 'tools'] } : PAGES[0]);
-const PHONE_NAV = ['today', 'control', 'board', 'mail'];
-/* Launcher V2 mark: a glowing ball landing on the glass floor, its reflection below, a yellow bounce arc. */
-const Logo = ({ id }: { id: string }) => <svg className="brand" viewBox="0 0 48 48" aria-hidden="true">
-  <defs>
-    <radialGradient id={`bb-b-${id}`} cx=".4" cy=".35" r=".7"><stop offset="0" stopColor="#fff" /><stop offset=".6" stopColor="#F4F6FF" /><stop offset="1" stopColor="#AAC3F0" /></radialGradient>
-    <radialGradient id={`bb-h-${id}`} cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#F4F6FF" stopOpacity=".5" /><stop offset="1" stopColor="#F4F6FF" stopOpacity="0" /></radialGradient>
-    <linearGradient id={`bb-r-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F4F6FF" stopOpacity=".35" /><stop offset="1" stopColor="#F4F6FF" stopOpacity="0" /></linearGradient>
-  </defs>
-  <circle cx="26" cy="20" r="15" fill={`url(#bb-h-${id})`} />
-  <path d="M5 8 Q12 38 24 28" fill="none" stroke="#FFC63A" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="1 5" />
-  <circle cx="26" cy="21" r="7.5" fill={`url(#bb-b-${id})`} />
-  <rect x="6" y="31" width="36" height="2.6" rx="1.3" fill="#AAC3F0" />
-  <ellipse cx="26" cy="38" rx="7" ry="3.2" fill={`url(#bb-r-${id})`} />
+  { id: 'today', label: 'Today', short: 'Today', icon: 'home' },
+  { id: 'schedule', label: 'Upload schedule', short: 'Schedule', icon: 'calendar' },
+  { id: 'upload', label: 'Next upload', short: 'Upload', icon: 'upload' },
+  { id: 'board', label: 'To do', short: 'To do', icon: 'check' },
+  { id: 'analytics', label: 'Analytics', short: 'Analytics', icon: 'chart' },
+  { id: 'control', label: 'Control Room (autopilot)', short: 'Control', icon: 'radar', desktop: true },
+  { id: 'library', label: 'Library', short: 'Library', icon: 'grid' },
+  { id: 'overview', label: 'Overview (final Konzepte)', short: 'Overview', icon: 'film' },
+  { id: 'libraries', label: 'Libraries (assets, sounds, songs)', short: 'Libraries', icon: 'music' },
+  { id: 'ideas', label: 'Idea inbox', short: 'Ideas', icon: 'bulb' },
+  { id: 'mail', label: 'Inbox', short: 'Inbox', icon: 'mail' },
+  { id: 'tools', label: 'Tools', short: 'Tools', icon: 'tools' },
+].filter((p) => !p.desktop || isDesktop);
+const PHONE_NAV = ['today', 'schedule', 'board', 'mail'];
+const Logo = ({ id }: { id: string }) => <svg className="brand" viewBox="0 0 40 40" aria-hidden="true">
+  <defs><radialGradient id={`bb-ball-${id}`} cx=".42" cy=".38" r=".6"><stop offset="0" stopColor="#fff" /><stop offset=".55" stopColor="#F4F6FF" /><stop offset="1" stopColor="#AAC3F0" /></radialGradient>
+    <radialGradient id={`bb-halo-${id}`} cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#F4F6FF" stopOpacity=".55" /><stop offset="1" stopColor="#F4F6FF" stopOpacity="0" /></radialGradient></defs>
+  <rect x="1" y="1" width="38" height="38" rx="12" fill="#0E162A" stroke="#AAC3F0" strokeOpacity=".45" />
+  <circle cx="20" cy="17" r="11" fill={`url(#bb-halo-${id})`} />
+  <circle cx="20" cy="17" r="6" fill={`url(#bb-ball-${id})`} />
+  <rect x="9" y="29" width="22" height="3" rx="1.5" fill="#FFC63A" />
 </svg>;
 
 function App() {
@@ -96,8 +89,7 @@ function App() {
   const today = ymd(new Date(snap.now));
   const dueTasks = allTasks(snap).filter((t) => t.col !== 'done' && (!t.due || t.due <= today)).length;
   const counts: Record<string, number> = { board: dueTasks, mail: snap.mail?.unread ?? 0, control: stockOf(snap).pending.length + autoOf(snap.state).alerts.filter((a) => !a.resolved && !a.read && a.kind !== 'hot').length };
-  const hub = hubOf(page);
-  const cur = LEAF[page] ?? LEAF.today;
+  const cur = PAGES.find((p) => p.id === page) ?? { label: 'Settings', short: 'Settings' };
   const backup = async () => { const p = await bb.backupNow(); update((s) => ({ ...s, lastBackup: new Date().toISOString() })); toast(`Saved backup: ${p.split(/[\\/]/).pop()}`); };
   const checkUpdate = async () => {
     if (snap.update?.ready) { toast(`Installing update ${snap.update.ready}…`); if (!(await bb.applyUpdate?.())) toast('Update failed, try again later'); return; }
@@ -110,57 +102,72 @@ function App() {
   const Page = { today: Today, schedule: Schedule, board: Board, upload: Upload, analytics: Analytics, library: Library, overview: Overview, control: Control, libraries: Libraries, ideas: Ideas, mail: Mail, tools: Tools, settings: Settings }[page] || Today;
   const notes = notifications(snap, { due, buf, dueTasks, csv });
   const bellProps = { notes, go, fetchCsv, csv };
-  const navIdx = PAGES.findIndex((p) => p.id === hub.id);
+  const navIdx = PAGES.findIndex((p) => p.id === page);
   return (
     <AppCtx.Provider value={ctx}>
       <Background />
-      <header className="bar hide-phone" aria-label="Main">
-        <button className="bar-brand" onClick={() => go('today')} aria-label="Today"><Logo id="pc" /><span className="bar-word"><b>BADBOUNCE</b><small>V2{snap.vaultOk ? '' : ' · vault missing'}</small></span></button>
-        <nav className="bar-nav" role="tablist">
-          {PAGES.map((p) => <button key={p.id} role="tab" aria-selected={hub.id === p.id} className={hub.id === p.id ? 'on' : ''} onClick={() => go(hub.id === p.id ? page : p.members[0])}>
-            <Icon name={p.icon} size={16} /><span>{p.short}</span>
-            {(counts[p.id] ?? 0) > 0 && <em>{Math.min(99, counts[p.id])}</em>}
-            {p.id === 'analytics' && due && <i className="bar-dot" />}
+      <aside className="glass vrail hide-phone" aria-label="Main">
+        <button className="brand-btn" onClick={() => go('today')} aria-label="Today"><Logo id="pc" /></button>
+        <nav className="vnav">
+          <i className="vind" style={{ transform: `translateY(${Math.max(0, navIdx) * 50}px)`, opacity: navIdx < 0 ? 0 : 1 }} />
+          {PAGES.map((p) => <button key={p.id} className={`vbtn ${page === p.id ? 'on' : ''}`} onClick={() => go(p.id)} aria-label={p.label}>
+            <Icon name={p.icon} size={19} />
+            {counts[p.id] > 0 && <span className="vcount">{Math.min(99, counts[p.id])}</span>}
+            {p.id === 'analytics' && due && <span className="vdot" />}
+            <span className="tip">{p.label}</span>
           </button>)}
         </nav>
-        <div className="bar-right">
-          <Search snap={snap} go={go} pages={Object.entries(LEAF).map(([id, l]) => ({ id, ...l, icon: 'grid' }))} actions={{ backup, fetchCsv }} />
-          {csv.state !== 'idle' && csv.state !== 'done' && <CsvPill csv={csv} />}
-          <button className="bar-btn add" onClick={() => go('ideas')} title="New idea"><Icon name="plus" size={15} sw={2.6} /></button>
-          {isDesktop && <button className={`bar-btn ${snap.update?.ready ? 'ready' : ''}`} onClick={checkUpdate} title={snap.update?.ready ? `Install update ${snap.update.ready}` : 'Check for updates'}><Icon name="update" size={16} /></button>}
-          <button className="bar-btn" onClick={backup} title="Save backup now"><Icon name="save" size={16} /></button>
-          <ThemeButton className="bar-btn" />
-          <button className={`bar-btn ${hub.id === 'settings' ? 'on' : ''}`} onClick={() => go('settings')} title="Settings"><Icon name="gear" size={16} /></button>
-          <Bell {...bellProps} small />
-          {isDesktop && bb.win && <div className="bar-win">
-            <button onClick={() => bb.win!('min')} title="Minimize" aria-label="Minimize"><Icon name="wmin" size={13} /></button>
-            <button onClick={() => bb.win!('full')} title="Fullscreen (F11)" aria-label="Toggle fullscreen"><Icon name={snap.winFull ? 'wrestore' : 'wmax'} size={13} /></button>
-            <button className="x" onClick={() => bb.win!('close')} title="Close to tray" aria-label="Close"><Icon name="wclose" size={13} /></button>
-          </div>}
+        <div className="vfoot">
+          {isDesktop && <button className={`vbtn upd ${snap.update?.ready ? 'ready' : ''}`} onClick={checkUpdate} aria-label="Updates"><Icon name="update" size={18} />{snap.update?.ready && <span className="vdot" />}<span className="tip">{snap.update?.ready ? `Install update ${snap.update.ready}` : 'Check for updates'}</span></button>}
+          <button className="vbtn" onClick={backup} aria-label="Save backup now"><Icon name="save" size={18} /><span className="tip">Save backup now</span></button>
+          <button className={`vbtn ${page === 'settings' ? 'on' : ''}`} style={page === 'settings' ? { background: 'var(--hl)', boxShadow: '0 0 24px var(--hl-glow)' } : undefined} onClick={() => go('settings')} aria-label="Settings"><Icon name="gear" size={18} /><span className="tip">Settings</span></button>
         </div>
-      </header>
+      </aside>
       <div className="shell">
+        <header className="topline hide-phone">
+          <div className="tl-left">
+            <div className="glass tpill ws">
+              <span className="ws-av"><img src={avatarUrl} alt="" /><i className={snap.vaultOk ? '' : 'bad'} /></span>
+              <span className="ws-name"><b>Badbounce</b><small>@badb0unce</small></span>
+              <span className="crumb"><span>Launcher</span><span>›</span><b>{cur.short}</b></span>
+            </div>
+            <Search snap={snap} go={go} pages={PAGES} actions={{ backup, fetchCsv }} />
+          </div>
+          <div className="tl-island" aria-hidden="true" />
+          <div className="tl-right">
+            {csv.state !== 'idle' && csv.state !== 'done' && <CsvPill csv={csv} />}
+            <button className="btn accent pillbtn" onClick={() => go('ideas')}><Icon name="plus" size={15} sw={2.4} /> Idea</button>
+            <ThemeButton className="glass theme-pill" label />
+            <Clock ok={snap.vaultOk} />
+            <Bell {...bellProps} />
+            {isDesktop && bb.win && <div className="glass tpill winbtns">
+              <button onClick={() => bb.win!('min')} title="Minimize" aria-label="Minimize"><Icon name="wmin" size={14} /></button>
+              <button onClick={() => bb.win!('full')} title={snap.winFull ? 'Window (F11)' : 'Fullscreen (F11)'} aria-label="Toggle fullscreen"><Icon name={snap.winFull ? 'wrestore' : 'wmax'} size={14} /></button>
+              <button className="x" onClick={() => bb.win!('close')} title="Close to tray" aria-label="Close"><Icon name="wclose" size={14} /></button>
+            </div>}
+          </div>
+        </header>
         <header className="ptop phone-only">
           <button className="tb-brand" onClick={() => go('today')} aria-label="Today"><Logo id="ph" /></button>
-          <div className="ptitle"><span>Badbounce V2</span><b>{cur.short}</b></div>
+          <div className="ptitle"><span>Badbounce</span><b>{cur.short}</b></div>
           <ThemeButton className="iconbtn sm" />
           <Bell {...bellProps} small />
           <button className="btn sm accent" onClick={() => go('ideas')} aria-label="New idea"><Icon name="plus" size={14} sw={2.6} /> Idea</button>
         </header>
         <nav className="glass pnav phone-only" aria-label="Main">
           {PHONE_NAV.map((id) => { const p = PAGES.find((x) => x.id === id)!; return (
-            <button key={id} className={`pnav-btn ${hub.id === id ? 'on' : ''}`} onClick={() => { setMore(false); go(p.members[0]); }} aria-label={p.label}>
+            <button key={id} className={`pnav-btn ${page === id ? 'on' : ''}`} onClick={() => { setMore(false); go(id); }} aria-label={p.label}>
               <span className="pi"><Icon name={p.icon} size={21} />{counts[id] > 0 && <span className="count">{Math.min(99, counts[id])}</span>}</span>
               <span className="pl">{p.short}</span>
             </button>); })}
-          <button className={`pnav-btn ${more || !PHONE_NAV.includes(hub.id) ? 'on' : ''}`} onClick={() => setMore((m) => !m)} aria-label="More pages">
+          <button className={`pnav-btn ${more || !PHONE_NAV.includes(page) ? 'on' : ''}`} onClick={() => setMore((m) => !m)} aria-label="More pages">
             <span className="pi"><Icon name="more" size={21} />{due && <span className="badge-dot" />}</span><span className="pl">More</span>
           </button>
         </nav>
         {more && <div className="pmore-back phone-only" onClick={() => setMore(false)}>
           <div className="glass pmore" onClick={(e) => e.stopPropagation()}>
-            {[...PAGES.filter((p) => !PHONE_NAV.includes(p.id)), { id: 'settings', label: 'Settings', short: 'Settings', icon: 'gear', members: ['settings', 'tools'] }].map((p) =>
-              <button key={p.id} className={`pmore-btn ${hub.id === p.id ? 'on' : ''}`} onClick={() => { setMore(false); go(p.members[0]); }}>
+            {[...PAGES.filter((p) => !PHONE_NAV.includes(p.id)), { id: 'settings', label: 'Settings', short: 'Settings', icon: 'gear' }].map((p) =>
+              <button key={p.id} className={`pmore-btn ${page === p.id ? 'on' : ''}`} onClick={() => { setMore(false); go(p.id); }}>
                 <span className="pi"><Icon name={p.icon} size={20} />{p.id === 'analytics' && due && <span className="badge-dot" />}</span>{p.short}
               </button>)}
           </div>
@@ -174,7 +181,6 @@ function App() {
               {buf.days < 1 && buf.missing2 > 0 && <button className="btn sm pill-alert" onClick={() => bb.runGen(buf.missing2)}><Icon name="film" size={15} /> Buffer low · Gen x{buf.missing2}</button>}
             </div>
           )}
-          {hub.members.length > 1 && <div className="v2-tabs" role="tablist">{hub.members.map((m) => <button key={m} role="tab" aria-selected={page === m} className={page === m ? 'on' : ''} onClick={() => go(m)}>{LEAF[m].short}</button>)}</div>}
           <Suspense fallback={<div className="muted" style={{ padding: 24 }}>Loading…</div>}><Page /></Suspense>
         </main>
       </div>

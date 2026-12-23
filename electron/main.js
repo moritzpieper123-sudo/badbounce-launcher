@@ -17,9 +17,6 @@ const generator = require('./generator');
 const checks = require('./checks');
 
 const DEFAULT_SETTINGS = { day1: '2026-11-11', quietFrom: 22, quietTo: 8, islandEnabled: true, quietEnabled: true, dnd: false, dndFullscreen: true, commentReminderMin: 20, projectUrl: 'https://claude.ai/code/project/chan_01RphMgk3koQT52rqVy41WMd', autostart: true, csvWeekday: 0 };
-// Launcher V2 is its own application: own app name (own AppData folder, own single-instance lock) and own data folder in the vault.
-app.setName('Badbounce Launcher V2');
-if (process.platform === 'win32') app.setAppUserModelId('com.badbounce.launcher.v2');
 const HIDDEN = process.argv.includes('--hidden');
 const DEV_URL = process.env.BB_DEV_URL; // e.g. http://localhost:5173 during development
 
@@ -41,17 +38,7 @@ function guessVault() {
   return cands.find((c) => fs.existsSync(c)) || cands[cands.length - 1];
 }
 const vault = () => process.env.BB_VAULT || readCfg().vaultPath || guessVault();
-const dataDir = () => path.join(vault(), '.claude-workspace', 'launcher-data-v2');
-/* First start of V2: copy (never move) state.json and day-plan.json from the old launcher's folder, so history and the plan carry over and the old launcher stays untouched. */
-function seedFromOld() {
-  try {
-    const nu = dataDir(), old = path.join(vault(), '.claude-workspace', 'launcher-data');
-    if (fs.existsSync(path.join(nu, 'state.json')) || !fs.existsSync(path.join(old, 'state.json'))) return;
-    fs.mkdirSync(nu, { recursive: true });
-    for (const f of ['state.json', 'day-plan.json']) if (fs.existsSync(path.join(old, f))) fs.copyFileSync(path.join(old, f), path.join(nu, f));
-  } catch { /* start empty */ }
-}
-const stateFile = () => path.join(dataDir(), 'state.json');
+const dataDir = () => path.join(vault(), '.claude-workspace', 'launcher-data');
 
 /* ---------- state ---------- */
 function emptyState() { return { version: 1, migrations: { firstUpload1111: true, warmup1113: true, firstPostToday1113: true, posted1114: true, postTime1114: true, posted1115: true, skip1119: true, skip1124: true, skip1124b: true, threads1124: true, threads1124b: true, twoDays1125: true, twoDays1125b: true, twoDays1125c: true }, uploads: {}, notes: {}, tasks: [], autoCols: {}, ideas: [], stats: { days: [], posts: [] }, milestonesSeen: [], alertsSeen: {}, settings: { ...DEFAULT_SETTINGS } }; }
@@ -313,7 +300,7 @@ function load(win, page) {
   else win.loadFile(path.join(__dirname, '..', 'dist', `${page}.html`));
 }
 function createMain(show) {
-  mainWin = new BrowserWindow({ width: 1400, height: 920, minWidth: 900, minHeight: 600, show: false, frame: false, backgroundColor: '#0B1124', title: 'Badbounce Launcher V2', icon: iconPath(), autoHideMenuBar: true,
+  mainWin = new BrowserWindow({ width: 1400, height: 920, minWidth: 900, minHeight: 600, show: false, frame: false, backgroundColor: '#0B1124', title: 'Badbounce Launcher', icon: iconPath(), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, backgroundThrottling: false } });
   mainWin.setMenuBarVisibility(false);
   load(mainWin, 'index');
@@ -447,7 +434,7 @@ ipcMain.handle('librariesRebuild', () => { rebuildLibraries(true); return libSta
    (finds new files, best song section, pack checks); the launcher runs it every 10 min and when a file arrives, and reads the result. */
 const INBOX_LOW = 2; // warn when only 1 video (or none) can still be made: 1 song, or 1 complete pack (8 memes + merge sound)
 const INBOX_CATS = [
-  { id: 'K4', sub: 'Songs', kind: 'song', title: 'V2 Escape: songs' },
+  { id: 'K4', folder: 'V2 Escape', sub: 'Songs', kind: 'song', title: 'V2 Escape: songs' }   // Inbox\V2 Escape\Songs since the 2026-12-22 rename,
 ];
 let inboxProc = null, inboxAgain = false, inboxTimer = null, inboxWatch = null;
 function inboxRoot() { return path.join(vault(), 'Inbox'); }
@@ -470,7 +457,7 @@ function runInboxPy(done) {
 function scanInbox() {
   const root = inboxRoot(); const cats = [];
   for (const c of INBOX_CATS) {
-    const dir = path.join(root, c.id, c.sub); let j = { items: [] };
+    const dir = path.join(root, c.folder || c.id, c.sub); let j = { items: [] };
     try { j = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')); } catch { /* not indexed yet */ }
     const items = (j.items || []).slice().sort((a, b) => (a.order ?? 1e6) - (b.order ?? 1e6)).map((it) => ({ ...it, path: c.kind === 'song' ? path.join(dir, it.file) : (it.images && it.images[0] ? path.join(dir, it.theme, it.images[0]) : null), name: it.file || it.theme }));
     const left = items.filter((it) => it.status === 'new' && !it.problem).length;
@@ -485,13 +472,13 @@ ipcMain.handle('inboxAdd', async (_e, cid) => {
   const c = INBOX_CATS.find((x) => x.id === cid && x.kind === 'song'); if (!c) return { ok: false, error: 'not a song category' };
   const r = await dialog.showOpenDialog(mainWin, { title: `Add songs for ${cid}`, properties: ['openFile', 'multiSelections'], filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'm4a', 'ogg', 'flac'] }] });
   if (r.canceled || !r.filePaths.length) return { ok: false, error: 'cancelled' };
-  const dir = path.join(inboxRoot(), c.id, c.sub); fs.mkdirSync(dir, { recursive: true });
+  const dir = path.join(inboxRoot(), c.folder || c.id, c.sub); fs.mkdirSync(dir, { recursive: true });
   let n = 0; for (const f of r.filePaths) { try { fs.copyFileSync(f, path.join(dir, cleanName(path.basename(f)))); n++; } catch { /* */ } }
   runInboxPy(); return { ok: true, added: n };
 });
 ipcMain.handle('inboxSetPassages', (_e, cid, file, passages) => {
   const c = INBOX_CATS.find((x) => x.id === cid && x.kind === 'song'); if (!c) return { ok: false, error: 'not a song category' };
-  const ip = path.join(inboxRoot(), c.id, c.sub, 'index.json'); let j;
+  const ip = path.join(inboxRoot(), c.folder || c.id, c.sub, 'index.json'); let j;
   try { j = JSON.parse(fs.readFileSync(ip, 'utf8')); } catch { return { ok: false, error: 'index.json not found, press Check now first' }; }
   const it = (j.items || []).find((x) => x.file === file); if (!it) return { ok: false, error: 'song not in the index yet' };
   const clean = (Array.isArray(passages) ? passages : []).map((p) => [Math.max(0, Math.round(Number(p[0]) * 100) / 100), Math.round(Number(p[1]) * 100) / 100]).filter((p) => p[1] - p[0] >= 0.05).sort((a, b) => a[0] - b[0]);
@@ -501,19 +488,13 @@ ipcMain.handle('inboxSetPassages', (_e, cid, file, passages) => {
 });
 ipcMain.handle('inboxSetOrder', (_e, cid, names) => {
   const c = INBOX_CATS.find((x) => x.id === cid); if (!c) return { ok: false, error: 'unknown category' };
-  const ip = path.join(inboxRoot(), c.id, c.sub, 'index.json'); let j;
+  const ip = path.join(inboxRoot(), c.folder || c.id, c.sub, 'index.json'); let j;
   try { j = JSON.parse(fs.readFileSync(ip, 'utf8')); } catch { return { ok: false, error: 'index.json not found, press Check now first' }; }
   const list = Array.isArray(names) ? names.map(String) : [];
   (j.items || []).forEach((it) => { const i = list.indexOf(it.file || it.theme); if (i >= 0) it.order = i; });
   j.items = (j.items || []).slice().sort((a, b) => (a.order ?? 1e6) - (b.order ?? 1e6));
   try { fs.writeFileSync(ip, JSON.stringify(j, null, 2)); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   sendAll('inboxChanged'); return { ok: true };
-});
-ipcMain.handle('inboxNewPack', (_e, name) => {
-  const t = cleanName(name); if (!t) return { ok: false, error: 'Give the theme a name' };
-  const dir = path.join(inboxRoot(), 'K3', 'Packs', t);
-  try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
-  shell.openPath(dir); return { ok: true, dir };
 });
 function startInboxAuto() {
   try { fs.mkdirSync(inboxRoot(), { recursive: true }); } catch { /* */ }
@@ -677,7 +658,6 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 else {
   app.on('second-instance', () => showMain());
   app.whenReady().then(() => {
-    seedFromOld();
     app.setAppUserModelId(AUMID);
     fixShortcuts();
     if (restartWithUpdate(HIDDEN)) return;
@@ -705,7 +685,7 @@ else {
     ipcMain.on('themeMode', (_e, m) => progress.setTheme(String(m)));
     try {
       tray = new Tray(nativeImage.createFromPath(iconPath()).resize({ width: 16, height: 16 }));
-      tray.setToolTip('Badbounce Launcher V2');
+      tray.setToolTip('Badbounce Launcher');
       tray.setContextMenu(Menu.buildFromTemplate([
         { label: 'Open launcher', click: () => showMain() },
         { label: 'Show / hide island', click: () => { if (islandWin.isVisible()) islandWin.hide(); else islandWin.showInactive(); } },
