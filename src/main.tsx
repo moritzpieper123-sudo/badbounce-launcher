@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import './styles.css';
 import './redesign.css';
+import './v3.css';
 import { useSnapshot } from './store';
 import { AppCtx } from './ctx';
 import { Background, Icon, Toast, useNow, ThemeButton } from './ui';
@@ -52,13 +53,18 @@ const PAGES = [
 ];
 const hubOf = (leaf: string) => PAGES.find((h) => h.members.includes(leaf)) ?? (leaf === 'settings' || leaf === 'tools' ? { id: 'settings', label: 'Settings', short: 'Settings', icon: 'gear', members: ['settings', 'tools'] } : PAGES[0]);
 const PHONE_NAV = ['today', 'control', 'board', 'mail'];
-const Logo = ({ id }: { id: string }) => <svg className="brand" viewBox="0 0 40 40" aria-hidden="true">
-  <defs><radialGradient id={`bb-ball-${id}`} cx=".42" cy=".38" r=".6"><stop offset="0" stopColor="#fff" /><stop offset=".55" stopColor="#F4F6FF" /><stop offset="1" stopColor="#AAC3F0" /></radialGradient>
-    <radialGradient id={`bb-halo-${id}`} cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#F4F6FF" stopOpacity=".55" /><stop offset="1" stopColor="#F4F6FF" stopOpacity="0" /></radialGradient></defs>
-  <rect x="1" y="1" width="38" height="38" rx="12" fill="#0E162A" stroke="#AAC3F0" strokeOpacity=".45" />
-  <circle cx="20" cy="17" r="11" fill={`url(#bb-halo-${id})`} />
-  <circle cx="20" cy="17" r="6" fill={`url(#bb-ball-${id})`} />
-  <rect x="9" y="29" width="22" height="3" rx="1.5" fill="#FFC63A" />
+/* Launcher V2 mark: a glowing ball landing on the glass floor, its reflection below, a yellow bounce arc. */
+const Logo = ({ id }: { id: string }) => <svg className="brand" viewBox="0 0 48 48" aria-hidden="true">
+  <defs>
+    <radialGradient id={`bb-b-${id}`} cx=".4" cy=".35" r=".7"><stop offset="0" stopColor="#fff" /><stop offset=".6" stopColor="#F4F6FF" /><stop offset="1" stopColor="#AAC3F0" /></radialGradient>
+    <radialGradient id={`bb-h-${id}`} cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#F4F6FF" stopOpacity=".5" /><stop offset="1" stopColor="#F4F6FF" stopOpacity="0" /></radialGradient>
+    <linearGradient id={`bb-r-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F4F6FF" stopOpacity=".35" /><stop offset="1" stopColor="#F4F6FF" stopOpacity="0" /></linearGradient>
+  </defs>
+  <circle cx="26" cy="20" r="15" fill={`url(#bb-h-${id})`} />
+  <path d="M5 8 Q12 38 24 28" fill="none" stroke="#FFC63A" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="1 5" />
+  <circle cx="26" cy="21" r="7.5" fill={`url(#bb-b-${id})`} />
+  <rect x="6" y="31" width="36" height="2.6" rx="1.3" fill="#AAC3F0" />
+  <ellipse cx="26" cy="38" rx="7" ry="3.2" fill={`url(#bb-r-${id})`} />
 </svg>;
 
 function App() {
@@ -108,47 +114,32 @@ function App() {
   return (
     <AppCtx.Provider value={ctx}>
       <Background />
-      <aside className="glass vrail hide-phone" aria-label="Main">
-        <button className="brand-btn" onClick={() => go('today')} aria-label="Today"><Logo id="pc" /></button>
-        <nav className="vnav">
-          <i className="vind" style={{ transform: `translateY(${Math.max(0, navIdx) * 50}px)`, opacity: navIdx < 0 ? 0 : 1 }} />
-          {PAGES.map((p) => <button key={p.id} className={`vbtn ${hub.id === p.id ? 'on' : ''}`} onClick={() => go(hub.id === p.id ? page : p.members[0])} aria-label={p.label}>
-            <Icon name={p.icon} size={19} />
-            {(counts[p.id] ?? 0) > 0 && <span className="vcount">{Math.min(99, counts[p.id])}</span>}
-            {p.id === 'analytics' && due && <span className="vdot" />}
-            <span className="tip">{p.label}</span>
+      <header className="bar hide-phone" aria-label="Main">
+        <button className="bar-brand" onClick={() => go('today')} aria-label="Today"><Logo id="pc" /><span className="bar-word"><b>BADBOUNCE</b><small>V2{snap.vaultOk ? '' : ' · vault missing'}</small></span></button>
+        <nav className="bar-nav" role="tablist">
+          {PAGES.map((p) => <button key={p.id} role="tab" aria-selected={hub.id === p.id} className={hub.id === p.id ? 'on' : ''} onClick={() => go(hub.id === p.id ? page : p.members[0])}>
+            <Icon name={p.icon} size={16} /><span>{p.short}</span>
+            {(counts[p.id] ?? 0) > 0 && <em>{Math.min(99, counts[p.id])}</em>}
+            {p.id === 'analytics' && due && <i className="bar-dot" />}
           </button>)}
         </nav>
-        <div className="vfoot">
-          {isDesktop && <button className={`vbtn upd ${snap.update?.ready ? 'ready' : ''}`} onClick={checkUpdate} aria-label="Updates"><Icon name="update" size={18} />{snap.update?.ready && <span className="vdot" />}<span className="tip">{snap.update?.ready ? `Install update ${snap.update.ready}` : 'Check for updates'}</span></button>}
-          <button className="vbtn" onClick={backup} aria-label="Save backup now"><Icon name="save" size={18} /><span className="tip">Save backup now</span></button>
-          <button className={`vbtn ${page === 'settings' ? 'on' : ''}`} style={page === 'settings' ? { background: 'var(--hl)', boxShadow: '0 0 24px var(--hl-glow)' } : undefined} onClick={() => go('settings')} aria-label="Settings"><Icon name="gear" size={18} /><span className="tip">Settings</span></button>
+        <div className="bar-right">
+          <Search snap={snap} go={go} pages={Object.entries(LEAF).map(([id, l]) => ({ id, ...l, icon: 'grid' }))} actions={{ backup, fetchCsv }} />
+          {csv.state !== 'idle' && csv.state !== 'done' && <CsvPill csv={csv} />}
+          <button className="bar-btn add" onClick={() => go('ideas')} title="New idea"><Icon name="plus" size={15} sw={2.6} /></button>
+          {isDesktop && <button className={`bar-btn ${snap.update?.ready ? 'ready' : ''}`} onClick={checkUpdate} title={snap.update?.ready ? `Install update ${snap.update.ready}` : 'Check for updates'}><Icon name="update" size={16} /></button>}
+          <button className="bar-btn" onClick={backup} title="Save backup now"><Icon name="save" size={16} /></button>
+          <ThemeButton className="bar-btn" />
+          <button className={`bar-btn ${hub.id === 'settings' ? 'on' : ''}`} onClick={() => go('settings')} title="Settings"><Icon name="gear" size={16} /></button>
+          <Bell {...bellProps} small />
+          {isDesktop && bb.win && <div className="bar-win">
+            <button onClick={() => bb.win!('min')} title="Minimize" aria-label="Minimize"><Icon name="wmin" size={13} /></button>
+            <button onClick={() => bb.win!('full')} title="Fullscreen (F11)" aria-label="Toggle fullscreen"><Icon name={snap.winFull ? 'wrestore' : 'wmax'} size={13} /></button>
+            <button className="x" onClick={() => bb.win!('close')} title="Close to tray" aria-label="Close"><Icon name="wclose" size={13} /></button>
+          </div>}
         </div>
-      </aside>
+      </header>
       <div className="shell">
-        <header className="topline hide-phone">
-          <div className="tl-left">
-            <div className="glass tpill ws">
-              <span className="ws-av"><img src={avatarUrl} alt="" /><i className={snap.vaultOk ? '' : 'bad'} /></span>
-              <span className="ws-name"><b>Badbounce</b><small>@badb0unce</small></span>
-              <span className="crumb"><span>Launcher</span><span>›</span><b>{cur.short}</b></span>
-            </div>
-            <Search snap={snap} go={go} pages={Object.entries(LEAF).map(([id, l]) => ({ id, ...l, icon: 'grid' }))} actions={{ backup, fetchCsv }} />
-          </div>
-          <div className="tl-island" aria-hidden="true" />
-          <div className="tl-right">
-            {csv.state !== 'idle' && csv.state !== 'done' && <CsvPill csv={csv} />}
-            <button className="btn accent pillbtn" onClick={() => go('ideas')}><Icon name="plus" size={15} sw={2.4} /> Idea</button>
-            <ThemeButton className="glass theme-pill" label />
-            <Clock ok={snap.vaultOk} />
-            <Bell {...bellProps} />
-            {isDesktop && bb.win && <div className="glass tpill winbtns">
-              <button onClick={() => bb.win!('min')} title="Minimize" aria-label="Minimize"><Icon name="wmin" size={14} /></button>
-              <button onClick={() => bb.win!('full')} title={snap.winFull ? 'Window (F11)' : 'Fullscreen (F11)'} aria-label="Toggle fullscreen"><Icon name={snap.winFull ? 'wrestore' : 'wmax'} size={14} /></button>
-              <button className="x" onClick={() => bb.win!('close')} title="Close to tray" aria-label="Close"><Icon name="wclose" size={14} /></button>
-            </div>}
-          </div>
-        </header>
         <header className="ptop phone-only">
           <button className="tb-brand" onClick={() => go('today')} aria-label="Today"><Logo id="ph" /></button>
           <div className="ptitle"><span>Badbounce V2</span><b>{cur.short}</b></div>

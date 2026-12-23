@@ -34,7 +34,7 @@ export function sunTheme(now = new Date()): Theme {
   return 'light';
 }
 
-const readMode = (): Mode => { try { const t = localStorage.getItem('bb-theme-mode') as Mode; return MODES.includes(t) ? t : 'auto'; } catch { return 'auto'; } };
+const readMode = (): Mode => { try { const t = localStorage.getItem('bb-theme-mode') as Mode; return MODES.includes(t) ? t : 'dark'; } catch { return 'dark'; } };
 let mode: Mode = readMode();
 const listeners = new Set<() => void>();
 export const themeFor = (m: Mode): Theme => (m === 'auto' ? sunTheme() : m);

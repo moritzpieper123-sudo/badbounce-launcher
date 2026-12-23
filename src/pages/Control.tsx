@@ -105,9 +105,6 @@ export default function Control() {
       {tomorrow.items.map((i) => { const got = snap.videos.some((v) => v.num === i.num && v.hasVideo); return <div key={i.num} className="cr-alert"><div><b>{hm(new Date(i.slotIso))}</b> · #{i.num} <span style={{ color: cidColor(i.cid) }}>{armLabel(`${i.cid}|${i.variant ?? 'plain'}`)}</span> <span className="chip">{i.kind === 'hit' || i.kind === 'best' ? 'HIT' : 'MIX'}</span><div className="small dim">{i.reason}</div></div><span className="small" style={{ color: got ? 'var(--green)' : 'var(--dim)' }}>{got ? 'delivered' : 'rendering'}</span></div>; })}
     </section>)}
 
-    <section className="glass card v2-card">
-      <div className="v2-h"><span className="v2-ico violet"><Icon name="target" size={15} /></span><h2>Performance by concept and variant</h2></div>
-    </section>
 
     <section className="glass card v2-card">
       <div className="v2-h"><span className="v2-ico bad"><Icon name="radar" size={15} /></span><h2>Viral radar</h2><span className="sp" /><span className="v2-pill">last 3 days</span></div>

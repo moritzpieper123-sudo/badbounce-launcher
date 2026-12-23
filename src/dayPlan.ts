@@ -20,7 +20,7 @@ export const MAX_PER_CONCEPT_DAY = 3;
 export type ArmKey = string;       // "K10|plain" | "K10|job" | "K10|cat"
 export const armKey = (cid: string, v?: VariantId | null): ArmKey => `${cid}|${v ?? 'plain'}`;
 export const armOf = (k: ArmKey) => { const [cid, v] = k.split('|'); return { cid, variant: v === 'plain' ? null : (v as VariantId) }; };
-export const armLabel = (k: ArmKey) => { const a = armOf(k); return `${a.cid} ${CID_NAME[a.cid] ?? ''}${a.variant ? ` · ${a.variant === 'job' ? 'job form' : 'leopard'}` : ''}`.trim(); };
+export const armLabel = (k: ArmKey) => { const a = armOf(k); return `${CID_NAME[a.cid] ?? a.cid}${a.variant ? ` · ${a.variant === 'job' ? 'job form' : 'leopard'}` : ''}`.trim(); };
 
 export type Verdict = 'testing' | 'keep' | 'winner' | 'drop' | 'retest';
 export interface ArmStat {

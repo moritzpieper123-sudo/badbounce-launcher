@@ -1,7 +1,7 @@
 /* Background: a smooth, slowly moving colour gradient that follows the time of day in Hamm.
    Night = deep blue, sunrise = pink and orange, day = clear blue, golden hour, sunset = red and orange, dusk = purple.
    In auto mode the colours follow the real sun; a fixed theme picks night (dark), sunset (medium) or day (light). */
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { sunTimes, useTheme } from './theme';
 
 // [top, bottom, blob 1, blob 2, blob 3]
@@ -42,14 +42,5 @@ export function themePalette(mode: string, theme: string, now: Date): Pal {
 /** The same palette pulled towards black: for the screen saver. */
 export function darkPalette(pal: Pal, k = 0.78): Pal { return pal.map((c) => mix(c, '#010206', k)); }
 
-export function Background() {
-  const { mode, theme } = useTheme();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const i = setInterval(() => setNow(new Date()), 60e3); return () => clearInterval(i); }, []);
-  const pal = mode === 'auto' ? skyPalette(now) : theme === 'dark' ? P.night : theme === 'medium' ? P.sunset : P.day;
-  const vars = { '--sky-top': pal[0], '--sky-bot': pal[1], '--sky-a': pal[2], '--sky-b': pal[3], '--sky-c': pal[4] } as React.CSSProperties;
-  return <div className="bg sky" aria-hidden="true" style={vars}>
-    <i className="blob a" /><i className="blob b" /><i className="blob c" />
-    <i className="bg-shade" />
-  </div>;
-}
+/** Launcher V2: one static brand scene (void black, vignette, faint floor glow). No animation, no blobs: cheaper to paint. */
+export function Background() { return <div className="v3-bg" aria-hidden="true" />; }
